@@ -59,6 +59,18 @@ test.describe("STRIDE dashboard", () => {
       page.getByRole("heading", { name: "Today's training suggestion" })
     ).toBeVisible();
 
+    await openSecondary(page, "AI Coach");
+    await expect(page).toHaveURL(/\/ai-coach/);
+    await expect(
+      page.getByRole("heading", { name: "Ask your running data" })
+    ).toBeVisible();
+
+    await openSecondary(page, "Weekly Review");
+    await expect(page).toHaveURL(/\/weekly-review/);
+    await expect(
+      page.getByRole("heading", { name: "Your week, explained" })
+    ).toBeVisible();
+
     await openNavLink(page, /^(My Journey|Journey)$/);
     await expect(page).toHaveURL(/\/journey/);
     await expect(
@@ -90,6 +102,9 @@ test.describe("STRIDE dashboard", () => {
     await openSecondary(page, "Settings & Garmin");
     await expect(page).toHaveURL(/\/settings/);
     await expect(page.getByRole("heading", { name: "Make it yours" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "AI (DeepSeek)" })
+    ).toBeVisible({ timeout: 20_000 });
   });
 
   test("unauthorized home redirects to login", async ({ page }) => {

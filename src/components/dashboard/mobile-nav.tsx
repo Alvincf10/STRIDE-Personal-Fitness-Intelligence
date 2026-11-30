@@ -18,6 +18,8 @@ const PRIMARY = [
 const MORE = [
   { href: "/performance", label: "Performance" },
   { href: "/recovery", label: "Recovery" },
+  { href: "/ai-coach", label: "AI Coach" },
+  { href: "/weekly-review", label: "Weekly Review" },
   { href: "/goals-races", label: "Goals & Races" },
   { href: "/data-quality", label: "Data Quality" },
   { href: "/settings", label: "Settings & Garmin" },
@@ -140,7 +142,7 @@ export function MobileNav() {
               More
             </h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Performance, recovery, goals, and Garmin settings.
+              Performance, recovery, AI coach, goals, and Garmin settings.
             </p>
             <ul className="mt-4 space-y-2">
               {MORE.map((item) => {

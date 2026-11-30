@@ -22,6 +22,13 @@ const envSchema = z.object({
     .default("https://personal.connectapi.garmin.com"),
   SYNC_ACTIVITIES_INTERVAL_MINUTES: z.coerce.number().int().positive().default(30),
   SYNC_HEALTH_INTERVAL_MINUTES: z.coerce.number().int().positive().default(120),
+  DEEPSEEK_API_KEY: z.string().optional().default(""),
+  DEEPSEEK_MODEL: z.string().optional().default("deepseek-chat"),
+  DEEPSEEK_BASE_URL: z
+    .string()
+    .optional()
+    .default("https://api.deepseek.com"),
+  AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(45000),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

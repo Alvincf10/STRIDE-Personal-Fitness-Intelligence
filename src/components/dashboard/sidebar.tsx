@@ -14,6 +14,8 @@ const NAV = [
   { href: "/performance", label: "Performance" },
   { href: "/recovery", label: "Recovery" },
   { href: "/coach", label: "Coach" },
+  { href: "/ai-coach", label: "AI Coach" },
+  { href: "/weekly-review", label: "Weekly Review" },
   { href: "/goals-races", label: "Goals & Races" },
   { href: "/journey", label: "My Journey" },
   { href: "/data-quality", label: "Data Quality" },

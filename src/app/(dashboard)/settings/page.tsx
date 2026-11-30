@@ -13,6 +13,7 @@ import {
   Select,
 } from "@/components/shared/ui";
 import { apiGet, apiSend } from "@/lib/client/api";
+import { AISettingsPanel } from "@/components/settings/ai-settings-panel";
 
 type Settings = {
   timezone: string;
@@ -202,6 +203,8 @@ export default function SettingsPage() {
               Open Data Quality Center
             </Link>
           </Panel>
+
+          <AISettingsPanel />
 
           <Panel hero>
             <div className="mb-3 flex flex-wrap items-center gap-2">
