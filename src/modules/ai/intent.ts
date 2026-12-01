@@ -12,7 +12,9 @@ export type AnalyticsToolName =
   | "get_recovery_status"
   | "get_personal_baseline"
   | "get_race_prediction"
-  | "get_training_plan";
+  | "get_training_plan"
+  | "get_coach_recommendation"
+  | "get_training_decision";
 
 export type IntentClassification = {
   intent: AIIntent;
@@ -55,8 +57,13 @@ const INTENT_SPECS: IntentSpec[] = [
       "sore",
       "kebugaran",
     ],
-    tools: ["get_recovery_status", "get_personal_baseline"],
-    sections: ["recovery", "baselines", "wellness"],
+    tools: [
+      "get_recovery_status",
+      "get_personal_baseline",
+      "get_coach_recommendation",
+      "get_training_decision",
+    ],
+    sections: ["recovery", "baselines", "wellness", "coach"],
   },
   {
     intent: "race_readiness",
@@ -83,8 +90,14 @@ const INTENT_SPECS: IntentSpec[] = [
       "finish",
       "race day",
     ],
-    tools: ["get_race_prediction", "get_weekly_performance", "get_training_plan"],
-    sections: ["goals", "plan", "weekly_performance", "training_load"],
+    tools: [
+      "get_race_prediction",
+      "get_weekly_performance",
+      "get_training_plan",
+      "get_coach_recommendation",
+      "get_training_decision",
+    ],
+    sections: ["goals", "plan", "weekly_performance", "training_load", "coach"],
   },
   {
     intent: "performance",
@@ -115,8 +128,10 @@ const INTENT_SPECS: IntentSpec[] = [
       "get_weekly_performance",
       "get_training_load",
       "get_personal_baseline",
+      "get_coach_recommendation",
+      "get_training_decision",
     ],
-    sections: ["weekly_performance", "training_load", "baselines", "zones"],
+    sections: ["weekly_performance", "training_load", "baselines", "zones", "coach"],
   },
   {
     intent: "training_plan",
@@ -139,8 +154,14 @@ const INTENT_SPECS: IntentSpec[] = [
       "apa yang harus",
       "what should i",
     ],
-    tools: ["get_training_plan", "get_recovery_status", "get_training_load"],
-    sections: ["plan", "goals", "recovery", "training_load"],
+    tools: [
+      "get_training_plan",
+      "get_recovery_status",
+      "get_training_load",
+      "get_coach_recommendation",
+      "get_training_decision",
+    ],
+    sections: ["plan", "goals", "recovery", "training_load", "coach"],
   },
   {
     intent: "weekly_review",
@@ -158,8 +179,14 @@ const INTENT_SPECS: IntentSpec[] = [
       "summary",
       "ringkasan",
     ],
-    tools: ["get_weekly_performance", "get_training_load", "get_recovery_status"],
-    sections: ["weekly_performance", "training_load", "recovery", "wellness"],
+    tools: [
+      "get_weekly_performance",
+      "get_training_load",
+      "get_recovery_status",
+      "get_coach_recommendation",
+      "get_training_decision",
+    ],
+    sections: ["weekly_performance", "training_load", "recovery", "wellness", "coach"],
   },
 ];
 
@@ -167,8 +194,14 @@ const GENERAL_SPEC: IntentSpec = {
   intent: "general",
   priority: 0,
   keywords: [],
-  tools: ["get_weekly_performance", "get_training_load", "get_recovery_status"],
-  sections: ["weekly_performance", "training_load", "recovery"],
+  tools: [
+    "get_weekly_performance",
+    "get_training_load",
+    "get_recovery_status",
+    "get_coach_recommendation",
+      "get_training_decision",
+  ],
+  sections: ["weekly_performance", "training_load", "recovery", "coach"],
 };
 
 export function classifyIntent(question: string): IntentClassification {

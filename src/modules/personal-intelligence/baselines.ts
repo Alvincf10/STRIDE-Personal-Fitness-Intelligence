@@ -1,7 +1,9 @@
 import { connectMongo } from "@/lib/database/mongoose";
 import { Activity, DailyMetrics, PersonalBaseline } from "@/models";
+import { CALCULATION_VERSIONS } from "@/modules/calculation-engine/versions";
 
 const CALC_VERSION = "1.0.0";
+const RUNNING_DNA_VERSION = CALCULATION_VERSIONS.running_dna;
 
 function median(values: number[]) {
   if (!values.length) return undefined;
@@ -115,6 +117,11 @@ export async function recalculateBaselines() {
     );
   }
 
+  const { invalidateDerivedMetrics } = await import(
+    "@/modules/calculation-engine/derived-cache"
+  );
+  await invalidateDerivedMetrics("all");
+
   return saved.map((s) => s.toObject());
 }
 
@@ -137,10 +144,37 @@ export async function getLatestBaselines() {
   return latest;
 }
 
+/** Minimum history before Running DNA leaves "insufficient" (FR-028). */
+export const RUNNING_DNA_MIN_RUNS = 5;
+export const RUNNING_DNA_MIN_DAYS = 7;
+export const RUNNING_DNA_WINDOW_DAYS = 56;
+
 export async function getRunningDna() {
+  const { getOrComputeDerived } = await import(
+    "@/modules/calculation-engine/derived-cache"
+  );
+  const cached = await getOrComputeDerived({
+    metricId: "running_dna",
+    periodKey: "dna:current",
+    version: RUNNING_DNA_VERSION,
+    compute: async () => {
+      const value = await computeRunningDna();
+      const dataSufficiency =
+        value.status === "ready"
+          ? ("sufficient" as const)
+          : value.status === "limited"
+            ? ("limited" as const)
+            : ("insufficient" as const);
+      return { value, dataSufficiency };
+    },
+  });
+  return cached.value;
+}
+
+async function computeRunningDna() {
   await connectMongo();
   const now = new Date();
-  const from = new Date(now.getTime() - 56 * 86400000);
+  const from = new Date(now.getTime() - RUNNING_DNA_WINDOW_DAYS * 86400000);
   const runs = await Activity.find({
     activityType: "running",
     startedAt: { $gte: from, $lte: now },
@@ -156,12 +190,12 @@ export async function getRunningDna() {
     {
       dimension: "endurance",
       score: Math.min(100, longRuns * 20),
-      evidence: `${longRuns} runs ≥ 8 km in 56 days`,
+      evidence: `${longRuns} runs ≥ 8 km in ${RUNNING_DNA_WINDOW_DAYS} days`,
     },
     {
       dimension: "consistency",
       score: Math.min(100, days * 8),
-      evidence: `${days} unique run days in 56 days`,
+      evidence: `${days} unique run days in ${RUNNING_DNA_WINDOW_DAYS} days`,
     },
     {
       dimension: "aerobic_efficiency",
@@ -191,11 +225,34 @@ export async function getRunningDna() {
     }
   }
 
+  const status =
+    runs.length >= RUNNING_DNA_MIN_RUNS && days >= RUNNING_DNA_MIN_DAYS
+      ? ("ready" as const)
+      : runs.length > 0
+        ? ("limited" as const)
+        : ("insufficient_data" as const);
+
   return {
-    calculationVersion: CALC_VERSION,
-    windowDays: 56,
+    available: runs.length > 0,
+    status,
+    calculationVersion: RUNNING_DNA_VERSION,
+    windowDays: RUNNING_DNA_WINDOW_DAYS,
+    coverage: {
+      runCount: runs.length,
+      uniqueDays: days,
+      minimumRuns: RUNNING_DNA_MIN_RUNS,
+      minimumDays: RUNNING_DNA_MIN_DAYS,
+    },
     methodology:
-      "Internal descriptive index from activity and baseline availability. Not a clinical score.",
+      "Internal descriptive index from activity and baseline availability. Not a clinical score or absolute athlete rating.",
+    stabilityNote:
+      "Scores change only when activity/baseline inputs change or calculationVersion bumps. They describe your history, not talent.",
+    explanation:
+      status === "insufficient_data"
+        ? `Need at least ${RUNNING_DNA_MIN_RUNS} runs across ${RUNNING_DNA_MIN_DAYS} days in the last ${RUNNING_DNA_WINDOW_DAYS} days.`
+        : status === "limited"
+          ? `History is thin (${runs.length} runs / ${days} days). Scores stay provisional until coverage grows.`
+          : "Descriptive Running DNA from your recent training history.",
     dimensions,
   };
 }

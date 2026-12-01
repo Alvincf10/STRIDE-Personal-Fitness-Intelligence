@@ -1,6 +1,7 @@
 import { connectMongo } from "@/lib/database/mongoose";
 import { AIAnalysisReport } from "@/models";
 import type { EvidenceSnapshot } from "@/models/EvidenceSnapshot";
+import { getCalculationEngineVersion } from "@/modules/calculation-engine";
 import { buildAIContext, type AIContext } from "@/modules/ai/context";
 import { generateValidated } from "@/modules/ai/ai-call";
 import { buildDeterministicWeeklyReview } from "@/modules/ai/fallback";
@@ -15,6 +16,9 @@ import {
   validateWeeklyReview,
   type WeeklyReviewContent,
 } from "@/modules/ai/validation";
+import { buildProvenanceSnapshot } from "@/modules/provenance/build";
+import type { ProvenanceSnapshot } from "@/modules/provenance/types";
+import { CALCULATION_VERSIONS } from "@/modules/calculation-engine/versions";
 
 export type WeeklyReviewResult = {
   report: SerializedReport;
@@ -38,6 +42,8 @@ type ReportLike = {
   language: string;
   status: string;
   validationErrors?: string[];
+  calculationEngineVersion?: string | null;
+  provenance?: ProvenanceSnapshot | null;
   createdAt?: Date;
 };
 
@@ -56,6 +62,8 @@ export type SerializedReport = {
   language: string;
   status: string;
   validationErrors: string[];
+  calculationEngineVersion: string | null;
+  provenance: ProvenanceSnapshot | null;
   createdAt: string | null;
 };
 
@@ -75,6 +83,8 @@ export function serializeReport(report: ReportLike): SerializedReport {
     language: report.language,
     status: report.status,
     validationErrors: report.validationErrors ?? [],
+    calculationEngineVersion: report.calculationEngineVersion ?? null,
+    provenance: report.provenance ?? null,
     createdAt: report.createdAt ? new Date(report.createdAt).toISOString() : null,
   };
 }
@@ -136,6 +146,8 @@ const WEEKLY_REVIEW_TOOLS = [
   "get_training_load",
   "get_recovery_status",
   "get_personal_baseline",
+  "get_coach_recommendation",
+  "get_training_decision",
 ] as const;
 
 export async function generateWeeklyReview(input?: {
@@ -250,6 +262,55 @@ export async function generateWeeklyReview(input?: {
       detail: item.detail,
     }));
 
+  const load = context.data.get_training_load as
+    | {
+        formScore?: number | null;
+        load7d?: number | null;
+        available?: boolean;
+      }
+    | undefined;
+  const performance = context.data.get_weekly_performance as
+    | {
+        current?: {
+          distanceKm?: number | null;
+          runCount?: number | null;
+        };
+      }
+    | undefined;
+
+  const provenance = await buildProvenanceSnapshot({
+    period: {
+      start: period.start.toISOString(),
+      end: period.end.toISOString(),
+      label: context.dateRange.label,
+    },
+    metrics: [
+      {
+        metricId: "form",
+        value: load?.formScore ?? null,
+        calculationVersion: CALCULATION_VERSIONS.form,
+        dataSufficiency: load?.available ? "sufficient" : "insufficient",
+      },
+      {
+        metricId: "estimated_load",
+        value: load?.load7d ?? null,
+        unit: "edwards_load",
+        calculationVersion: CALCULATION_VERSIONS.estimated_load,
+      },
+      {
+        metricId: "weekly_distance_km",
+        value: performance?.current?.distanceKm ?? null,
+        unit: "km",
+        calculationVersion: getCalculationEngineVersion(),
+      },
+      {
+        metricId: "weekly_run_count",
+        value: performance?.current?.runCount ?? null,
+        calculationVersion: getCalculationEngineVersion(),
+      },
+    ],
+  });
+
   const created = await AIAnalysisReport.create({
     reportType: "weekly_review",
     periodStart: period.start,
@@ -264,6 +325,8 @@ export async function generateWeeklyReview(input?: {
     language,
     status,
     validationErrors,
+    calculationEngineVersion: provenance.calculationEngineVersion,
+    provenance,
   });
 
   return {

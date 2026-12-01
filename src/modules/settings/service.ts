@@ -92,9 +92,14 @@ export async function replaceHrZones(input: {
   if (error) throw new Error(error);
 
   await connectMongo();
-  return HrZoneSettings.findOneAndUpdate({}, input, {
+  const updated = await HrZoneSettings.findOneAndUpdate({}, input, {
     upsert: true,
     new: true,
     setDefaultsOnInsert: true,
   }).lean();
+  const { invalidateDerivedMetrics } = await import(
+    "@/modules/calculation-engine/derived-cache"
+  );
+  await invalidateDerivedMetrics("hr_zones");
+  return updated;
 }

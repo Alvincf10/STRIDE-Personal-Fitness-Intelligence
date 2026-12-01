@@ -31,6 +31,8 @@ const AIAnalysisReportSchema = new Schema(
       default: "ready",
     },
     validationErrors: { type: [String], default: [] },
+    calculationEngineVersion: { type: String },
+    provenance: { type: Schema.Types.Mixed },
   },
   { timestamps: true }
 );

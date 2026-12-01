@@ -188,9 +188,29 @@ export async function getTrainingCalendar(days = 14) {
     calculationVersion: "1.0.0",
   };
 
+  const coachSupporting = (suggestion.supportingInsights ?? []).map((item) => ({
+    _id: item.ruleId,
+    ruleId: item.ruleId,
+    title: item.title,
+    description: item.description,
+    severity: item.severity,
+    source: "coach_rule" as const,
+  }));
+  const recommendationInsights = activeRecs.slice(0, 3).map((rec) => ({
+    _id: String(rec._id),
+    ruleId: rec.ruleId,
+    title: rec.title,
+    description: rec.description,
+    severity: rec.severity,
+    source: "recommendation" as const,
+  }));
+
   return {
     suggestion,
-    secondaryInsights: activeRecs.slice(0, 3),
+    secondaryInsights: [...coachSupporting, ...recommendationInsights].slice(
+      0,
+      5
+    ),
     calendar,
     evaluationSummary: summary,
   };

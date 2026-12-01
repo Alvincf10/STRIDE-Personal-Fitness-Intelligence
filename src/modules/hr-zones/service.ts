@@ -1,6 +1,9 @@
 import { connectMongo } from "@/lib/database/mongoose";
 import { Activity } from "@/models";
+import { CALCULATION_VERSIONS } from "@/modules/calculation-engine/versions";
 import { getOrCreateHrZones } from "@/modules/settings/service";
+
+const HR_ZONES_CALCULATION_VERSION = CALCULATION_VERSIONS.hr_zones;
 
 export type ZoneSeconds = {
   z1: number;
@@ -93,6 +96,36 @@ export async function getHrZoneIntelligence(params?: {
   days?: number;
   activityId?: string;
 }) {
+  if (params?.activityId) {
+    return computeHrZoneIntelligence(params);
+  }
+  const days = Math.min(90, Math.max(7, params?.days ?? 28));
+  const { getOrComputeDerived } = await import(
+    "@/modules/calculation-engine/derived-cache"
+  );
+  const { CALCULATION_VERSIONS } = await import(
+    "@/modules/calculation-engine/versions"
+  );
+  const cached = await getOrComputeDerived({
+    metricId: "hr_zones",
+    periodKey: `zones:${days}d`,
+    version: CALCULATION_VERSIONS.hr_zones,
+    compute: async () => {
+      const value = await computeHrZoneIntelligence(params);
+      const dataSufficiency =
+        value.status === "ready"
+          ? ("sufficient" as const)
+          : ("insufficient" as const);
+      return { value, dataSufficiency, unit: "seconds" };
+    },
+  });
+  return cached.value;
+}
+
+async function computeHrZoneIntelligence(params?: {
+  days?: number;
+  activityId?: string;
+}) {
   await connectMongo();
   const days = Math.min(90, Math.max(7, params?.days ?? 28));
   const zoneSettings = await getOrCreateHrZones();
@@ -151,7 +184,7 @@ export async function getHrZoneIntelligence(params?: {
   return {
     available,
     status: available ? ("ready" as const) : ("insufficient_data" as const),
-    calculationVersion: "1.0.0",
+    calculationVersion: HR_ZONES_CALCULATION_VERSION,
     method: "garmin_hrTimeInZone_summary",
     sourceLabel: "Garmin-provided time-in-zone summaries from activity payloads",
     limitations: [

@@ -37,10 +37,17 @@ type WeeklyReport = {
     strideLoad7d: number;
     formScore: number;
     formAvailable?: boolean;
+    formSufficiency?: string;
     zone2Percent: number | null;
   };
-  coach: { title: string; workoutType: string; description: string };
+  coach: { title: string; workoutType: string; description: string; ruleId?: string };
   shareText: string;
+  persisted?: boolean;
+  provenance?: {
+    calculationEngineVersion: string;
+    snapshotVersion: string;
+  };
+  calculationVersion?: string;
 };
 
 export default function WeeklyReportPage() {
@@ -94,7 +101,18 @@ export default function WeeklyReportPage() {
       {data ? (
         <div className="space-y-4 print:space-y-3">
           <Panel hero>
-            <Badge>{data.period.label}</Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge>{data.period.label}</Badge>
+              {data.calculationVersion ||
+              data.provenance?.calculationEngineVersion ? (
+                <Badge>
+                  calc v
+                  {data.calculationVersion ??
+                    data.provenance?.calculationEngineVersion}
+                </Badge>
+              ) : null}
+              {data.persisted ? <Badge tone="accent">snapshot</Badge> : null}
+            </div>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight">
               {data.running.distanceKm.toFixed(1)} km ·{" "}
               {data.running.activityCount} runs

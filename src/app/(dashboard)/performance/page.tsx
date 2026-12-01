@@ -11,7 +11,8 @@ import {
   PageHeader,
   Panel,
 } from "@/components/shared/ui";
-import { apiGet, apiSend } from "@/lib/client/api";
+import { apiSend, invalidateApi, peekApiCache } from "@/lib/client/api";
+import { loadParallel } from "@/lib/client/load-parallel";
 import { formatDistance, formatDuration, formatPace } from "@/lib/utils/units";
 
 type Overview = {
@@ -31,9 +32,19 @@ type PacePoint = {
 type Vo2 = { available: boolean; points: Array<{ date: string; vo2Max?: number }> };
 
 type Dna = {
+  available?: boolean;
+  status?: string;
   calculationVersion: string;
   windowDays: number;
   methodology: string;
+  stabilityNote?: string;
+  explanation?: string;
+  coverage?: {
+    runCount: number;
+    uniqueDays: number;
+    minimumRuns: number;
+    minimumDays: number;
+  };
   dimensions: Array<{
     dimension: string;
     score: number;
@@ -121,6 +132,20 @@ type TrainingLoad = {
     formScore: number;
     acuteChronicRatio: number | null;
     note: string;
+    historySufficiency?: {
+      daysWithLoad: number;
+      acute: string;
+      chronic: string;
+      form: string;
+      explanation: string;
+    };
+  };
+  thresholds?: {
+    atlTauDays: number;
+    ctlTauDays: number;
+    minDaysWithLoadForAtl?: number;
+    minDaysWithLoadForCtl?: number;
+    minDaysWithLoadForForm?: number;
   };
   historicalRange: {
     current7DayPercentile: number | null;
@@ -203,73 +228,169 @@ type MultiSport = {
   }>;
 };
 
+const PERF_WEEKLY = "/api/v1/analytics/weekly";
+const PERF_MONTHLY = "/api/v1/analytics/monthly";
+
 export default function PerformancePage() {
-  const [weekly, setWeekly] = useState<Overview | null>(null);
-  const [monthly, setMonthly] = useState<Overview | null>(null);
-  const [pace, setPace] = useState<PacePoint[]>([]);
-  const [vo2, setVo2] = useState<Vo2 | null>(null);
-  const [dna, setDna] = useState<Dna | null>(null);
-  const [baselines, setBaselines] = useState<Baseline[]>([]);
-  const [history, setHistory] = useState<Baseline[]>([]);
-  const [hrZones, setHrZones] = useState<HrZones | null>(null);
-  const [efficiency, setEfficiency] = useState<AerobicEfficiency | null>(null);
-  const [trainingLoad, setTrainingLoad] = useState<TrainingLoad | null>(null);
-  const [decoupling, setDecoupling] = useState<Decoupling | null>(null);
-  const [multiSport, setMultiSport] = useState<MultiSport | null>(null);
+  const [weekly, setWeekly] = useState<Overview | null>(
+    () => peekApiCache<Overview>(PERF_WEEKLY) ?? null
+  );
+  const [monthly, setMonthly] = useState<Overview | null>(
+    () => peekApiCache<Overview>(PERF_MONTHLY) ?? null
+  );
+  const [pace, setPace] = useState<PacePoint[]>(
+    () => peekApiCache<PacePoint[]>("/api/v1/analytics/pace") ?? []
+  );
+  const [vo2, setVo2] = useState<Vo2 | null>(
+    () => peekApiCache<Vo2>("/api/v1/analytics/vo2max") ?? null
+  );
+  const [dna, setDna] = useState<Dna | null>(
+    () => peekApiCache<Dna>("/api/v1/running-dna") ?? null
+  );
+  const [baselines, setBaselines] = useState<Baseline[]>(
+    () => peekApiCache<Baseline[]>("/api/v1/baseline") ?? []
+  );
+  const [history, setHistory] = useState<Baseline[]>(
+    () => peekApiCache<Baseline[]>("/api/v1/baseline/history?limit=30") ?? []
+  );
+  const [hrZones, setHrZones] = useState<HrZones | null>(
+    () =>
+      peekApiCache<HrZones>("/api/v1/performance/hr-zones?days=28") ?? null
+  );
+  const [efficiency, setEfficiency] = useState<AerobicEfficiency | null>(
+    () =>
+      peekApiCache<AerobicEfficiency>(
+        "/api/v1/performance/aerobic-efficiency?days=28"
+      ) ?? null
+  );
+  const [trainingLoad, setTrainingLoad] = useState<TrainingLoad | null>(
+    () =>
+      peekApiCache<TrainingLoad>(
+        "/api/v1/performance/training-load?days=42"
+      ) ?? null
+  );
+  const [decoupling, setDecoupling] = useState<Decoupling | null>(
+    () =>
+      peekApiCache<Decoupling>("/api/v1/performance/decoupling?days=28") ??
+      null
+  );
+  const [multiSport, setMultiSport] = useState<MultiSport | null>(
+    () =>
+      peekApiCache<MultiSport>("/api/v1/multi-sport/overview?days=90") ?? null
+  );
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () =>
+      peekApiCache<Overview>(PERF_WEEKLY) === undefined ||
+      peekApiCache<Overview>(PERF_MONTHLY) === undefined
+  );
   const [busy, setBusy] = useState(false);
 
-  async function load() {
-    setLoading(true);
-    setError(null);
-    try {
-      const [w, m, p, v, d, b, h, zones, eff, tl, dec, ms] = await Promise.all([
-        apiGet<Overview>("/api/v1/analytics/weekly"),
-        apiGet<Overview>("/api/v1/analytics/monthly"),
-        apiGet<PacePoint[]>("/api/v1/analytics/pace"),
-        apiGet<Vo2>("/api/v1/analytics/vo2max"),
-        apiGet<Dna>("/api/v1/running-dna"),
-        apiGet<Baseline[]>("/api/v1/baseline"),
-        apiGet<Baseline[]>("/api/v1/baseline/history?limit=30"),
-        apiGet<HrZones>("/api/v1/performance/hr-zones?days=28"),
-        apiGet<AerobicEfficiency>(
-          "/api/v1/performance/aerobic-efficiency?days=28"
-        ),
-        apiGet<TrainingLoad>("/api/v1/performance/training-load?days=42"),
-        apiGet<Decoupling>("/api/v1/performance/decoupling?days=28"),
-        apiGet<MultiSport>("/api/v1/multi-sport/overview?days=90"),
-      ]);
-      setWeekly(w);
-      setMonthly(m);
-      setPace(p);
-      setVo2(v);
-      setDna(d);
-      setBaselines(b);
-      setHistory(h);
-      setHrZones(zones);
-      setEfficiency(eff);
-      setTrainingLoad(tl);
-      setDecoupling(dec);
-      setMultiSport(ms);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load progress");
-    } finally {
-      setLoading(false);
+  async function load(opts?: { bustCache?: boolean }) {
+    if (opts?.bustCache) {
+      invalidateApi("/api/v1/");
+      setLoading(true);
     }
+    setError(null);
+
+    await loadParallel(
+      [
+        {
+          path: PERF_WEEKLY,
+          apply: (w) => {
+            setWeekly(w as Overview);
+            setLoading(false);
+          },
+        },
+        {
+          path: PERF_MONTHLY,
+          apply: (m) => {
+            setMonthly(m as Overview);
+            setLoading(false);
+          },
+        },
+        {
+          path: "/api/v1/analytics/pace",
+          apply: (p) => setPace(p as PacePoint[]),
+        },
+        {
+          path: "/api/v1/analytics/vo2max",
+          apply: (v) => setVo2(v as Vo2),
+        },
+        {
+          path: "/api/v1/running-dna",
+          apply: (d) => setDna(d as Dna),
+        },
+        {
+          path: "/api/v1/baseline",
+          apply: (b) => setBaselines(b as Baseline[]),
+        },
+        {
+          path: "/api/v1/baseline/history?limit=30",
+          apply: (h) => setHistory(h as Baseline[]),
+        },
+        {
+          path: "/api/v1/performance/hr-zones?days=28",
+          apply: (zones) => setHrZones(zones as HrZones),
+        },
+        {
+          path: "/api/v1/performance/aerobic-efficiency?days=28",
+          apply: (eff) => setEfficiency(eff as AerobicEfficiency),
+        },
+        {
+          path: "/api/v1/performance/training-load?days=42",
+          apply: (tl) => setTrainingLoad(tl as TrainingLoad),
+        },
+        {
+          path: "/api/v1/performance/decoupling?days=28",
+          apply: (dec) => setDecoupling(dec as Decoupling),
+        },
+        {
+          path: "/api/v1/multi-sport/overview?days=90",
+          apply: (ms) => setMultiSport(ms as MultiSport),
+        },
+      ],
+      {
+        onError: (err) => {
+          if (
+            peekApiCache(PERF_WEEKLY) === undefined &&
+            peekApiCache(PERF_MONTHLY) === undefined
+          ) {
+            setError(err.message);
+          }
+        },
+      }
+    );
+    setLoading(false);
   }
 
   useEffect(() => {
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only hydrate
   }, []);
 
   async function recalculate() {
     setBusy(true);
     try {
       await apiSend("/api/v1/baseline/recalculate", "POST");
-      await load();
+      await load({ bustCache: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Baseline recalculation failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshDerived() {
+    setBusy(true);
+    try {
+      await apiSend("/api/v1/calculations/recalculate", "POST");
+      invalidateApi("/api/v1/");
+      await load({ bustCache: true });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Derived metric refresh failed"
+      );
     } finally {
       setBusy(false);
     }
@@ -282,14 +403,21 @@ export default function PerformancePage() {
         title="Running DNA & progress"
         description="Descriptive indices from your own history, personal baselines, volume, pace, and VO2 when Garmin sends it."
         actions={
-          <Button onClick={recalculate} disabled={busy}>
-            {busy ? "Recalculating…" : "Recalculate baselines"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={refreshDerived} disabled={busy} variant="ghost">
+              {busy ? "Refreshing…" : "Refresh derived metrics"}
+            </Button>
+            <Button onClick={recalculate} disabled={busy}>
+              {busy ? "Recalculating…" : "Recalculate baselines"}
+            </Button>
+          </div>
         }
       />
-      {loading ? <LoadingState /> : null}
-      {error ? <ErrorState message={error} /> : null}
-      {!loading && !error && weekly && monthly ? (
+      {loading && !(weekly && monthly) ? <LoadingState /> : null}
+      {error && !(weekly && monthly) ? (
+        <ErrorState message={error} />
+      ) : null}
+      {weekly && monthly ? (
         <div className="space-y-6">
           {hrZones ? (
             <Panel hero>
@@ -351,6 +479,8 @@ export default function PerformancePage() {
                 <h2 className="text-lg font-bold">{trainingLoad.label}</h2>
                 <Badge tone="accent">{trainingLoad.status}</Badge>
                 <Badge>{trainingLoad.windowDays}d</Badge>
+                <Badge>Edwards</Badge>
+                <Badge>Banister ATL/CTL</Badge>
                 <Badge>v{trainingLoad.calculationVersion}</Badge>
               </div>
               <p className="mt-2 text-sm text-[var(--muted)]">
@@ -441,6 +571,33 @@ export default function PerformancePage() {
                       {trainingLoad.impulseResponse.note}
                     </p>
                   ) : null}
+                  {trainingLoad.impulseResponse.historySufficiency ? (
+                    <p className="mt-2 text-xs text-[var(--muted)]">
+                      History:{" "}
+                      <Badge
+                        tone={
+                          trainingLoad.impulseResponse.historySufficiency
+                            .form === "sufficient"
+                            ? "accent"
+                            : "warning"
+                        }
+                      >
+                        form{" "}
+                        {
+                          trainingLoad.impulseResponse.historySufficiency.form
+                        }
+                      </Badge>{" "}
+                      {
+                        trainingLoad.impulseResponse.historySufficiency
+                          .daysWithLoad
+                      }
+                      /
+                      {trainingLoad.thresholds?.minDaysWithLoadForForm ?? 28}{" "}
+                      load-days. ATL τ=
+                      {trainingLoad.thresholds?.atlTauDays ?? 7}d, CTL τ=
+                      {trainingLoad.thresholds?.ctlTauDays ?? 42}d.
+                    </p>
+                  ) : null}
                   <ul className="mt-4 max-h-56 space-y-2 overflow-y-auto">
                     {[...trainingLoad.daily]
                       .reverse()
@@ -516,6 +673,7 @@ export default function PerformancePage() {
                 <h2 className="text-lg font-bold">Aerobic Efficiency</h2>
                 <Badge tone="accent">{efficiency.status}</Badge>
                 <Badge>{efficiency.windowDays}d</Badge>
+                <Badge>{efficiency.method}</Badge>
                 <Badge>v{efficiency.calculationVersion}</Badge>
               </div>
               <p className="mt-2 text-sm text-[var(--muted)]">{efficiency.explanation}</p>
@@ -563,6 +721,8 @@ export default function PerformancePage() {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold">Aerobic Decoupling</h2>
                 <Badge tone="accent">{decoupling.status}</Badge>
+                <Badge>{decoupling.windowDays}d</Badge>
+                <Badge>{decoupling.method}</Badge>
                 <Badge>v{decoupling.calculationVersion}</Badge>
               </div>
               <p className="mt-2 text-sm text-[var(--muted)]">
@@ -654,8 +814,28 @@ export default function PerformancePage() {
                 <h2 className="text-lg font-bold">Running DNA</h2>
                 <Badge>{dna.windowDays}d window</Badge>
                 <Badge tone="accent">v{dna.calculationVersion}</Badge>
+                {dna.status ? (
+                  <Badge
+                    tone={
+                      dna.status === "ready"
+                        ? "accent"
+                        : dna.status === "limited"
+                          ? "warning"
+                          : "warning"
+                    }
+                  >
+                    {dna.status}
+                  </Badge>
+                ) : null}
               </div>
-              <p className="mt-2 text-sm text-[var(--muted)]">{dna.methodology}</p>
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                {dna.explanation ?? dna.methodology}
+              </p>
+              {dna.stabilityNote ? (
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  {dna.stabilityNote}
+                </p>
+              ) : null}
               <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                 {dna.dimensions.map((dim) => (
                   <div

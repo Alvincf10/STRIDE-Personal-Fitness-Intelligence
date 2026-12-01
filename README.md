@@ -133,10 +133,18 @@ Single-user STRIDE dashboard. Garmin Connect Personal API → MongoDB → determ
 
 ### Calculations (STRIDE-owned)
 
+Canonical entry point: `src/modules/calculation-engine/` (`GET /api/v1/calculations/catalog`, `POST /api/v1/calculations/recalculate`). Versions live in `CALCULATION_VERSIONS`; domain services use a derived-metric cache that invalidates on sync / FIT / zone / baseline changes.
+
 - **STRIDE Estimated Load** — Edwards zone-weighted minutes from Garmin `hrTimeInZone_*` (not Garmin Training Load)
 - **Form** — Banister-style EWMA: chronic − acute
 - **Aerobic decoupling** — HR vs pace drift when samples exist
 - **Race estimate** — Riegel from best coverage effort; band widens when form/decoupling are weak
+
+Data Quality uses a shared snapshot (`getDataQualitySnapshot`) with PRD readiness statuses: `ready` / `partial` / `insufficient` / `unavailable` / `stale` / `invalid`. The same snapshot is embedded in AI context.
+
+Coach daily suggestion resolves one primary rule by priority (`running-coach/rules-registry`) with supporting insights. Volume review alert = +20%; AI plan proposal cap = +10% (`recommendations/volume-guards`).
+
+AI Coach includes Deterministic Coach evidence (`get_coach_recommendation`), conflict disclosure in chat, proposal statuses (`pending_approval` / `expired`) with revalidation before approve, and an AI eval harness (`src/modules/ai/eval/`).
 
 ### Data plumbing
 
@@ -145,7 +153,7 @@ Single-user STRIDE dashboard. Garmin Connect Personal API → MongoDB → determ
 - FIT ZIP download + parse (`fit-file-parser`) into samples / route / laps
 - PWA: `manifest.webmanifest` + light service worker shell; Add to Home Screen on iPhone
 
-Docs: `prd/phase1.md`, `prd/stride-v2.md`, `DESIGN.md`
+Docs: [`prd/FEATURES.md`](prd/FEATURES.md) (shipped inventory), `prd/architecture-calculations.md` (calculation/DQ/AI contracts), `prd/phase1.md`, `prd/stride-v2.md`, `DESIGN.md`
 
 ## Scripts
 

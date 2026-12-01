@@ -1,8 +1,31 @@
 import { connectMongo } from "@/lib/database/mongoose";
 import { DailyMetrics } from "@/models";
+import { CALCULATION_VERSIONS } from "@/modules/calculation-engine/versions";
 import { getLatestBaselines } from "@/modules/personal-intelligence/baselines";
 
 export async function getRecoveryOverview() {
+  const { getOrComputeDerived } = await import(
+    "@/modules/calculation-engine/derived-cache"
+  );
+  const cached = await getOrComputeDerived({
+    metricId: "recovery",
+    periodKey: "recovery:current",
+    version: CALCULATION_VERSIONS.recovery,
+    compute: async () => {
+      const value = await computeRecoveryOverview();
+      const dataSufficiency =
+        value.status === "insufficient_data"
+          ? ("insufficient" as const)
+          : value.status === "ok"
+            ? ("sufficient" as const)
+            : ("limited" as const);
+      return { value, dataSufficiency };
+    },
+  });
+  return cached.value;
+}
+
+async function computeRecoveryOverview() {
   await connectMongo();
   const recent = await DailyMetrics.find()
     .sort({ date: -1 })
@@ -24,6 +47,7 @@ export async function getRecoveryOverview() {
     return {
       status: "insufficient_data" as const,
       label: "Insufficient recovery data",
+      calculationVersion: CALCULATION_VERSIONS.recovery,
       factors: [],
       recent,
       baselines,
@@ -105,6 +129,7 @@ export async function getRecoveryOverview() {
   return {
     status,
     label,
+    calculationVersion: CALCULATION_VERSIONS.recovery,
     disclaimer:
       "Informational only. Not a medical diagnosis or readiness determination.",
     latestDate: latest.date,

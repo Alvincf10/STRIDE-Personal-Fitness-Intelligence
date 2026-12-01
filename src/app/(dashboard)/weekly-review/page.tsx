@@ -49,6 +49,15 @@ type Report = {
   language: string;
   status: string;
   validationErrors: string[];
+  calculationEngineVersion?: string | null;
+  provenance?: {
+    calculationEngineVersion: string;
+    dataCoverage?: {
+      featuresReady: number;
+      featuresPartial: number;
+      featuresBlocked: number;
+    };
+  } | null;
   createdAt: string | null;
 };
 
@@ -299,7 +308,23 @@ export default function WeeklyReviewPage() {
                   <Badge>{selected.model}</Badge>
                   <Badge>prompt v{selected.promptVersion}</Badge>
                   <Badge>ctx v{selected.contextVersion}</Badge>
+                  {selected.calculationEngineVersion ||
+                  selected.provenance?.calculationEngineVersion ? (
+                    <Badge>
+                      calc v
+                      {selected.calculationEngineVersion ??
+                        selected.provenance?.calculationEngineVersion}
+                    </Badge>
+                  ) : null}
                 </div>
+                {selected.provenance?.dataCoverage ? (
+                  <p className="mt-2 text-xs text-[var(--muted)]">
+                    Provenance frozen at generation · features ready{" "}
+                    {selected.provenance.dataCoverage.featuresReady} · partial{" "}
+                    {selected.provenance.dataCoverage.featuresPartial} · blocked{" "}
+                    {selected.provenance.dataCoverage.featuresBlocked}
+                  </p>
+                ) : null}
                 <h2 className="mt-3 text-2xl font-extrabold tracking-tight">
                   {content.summary}
                 </h2>

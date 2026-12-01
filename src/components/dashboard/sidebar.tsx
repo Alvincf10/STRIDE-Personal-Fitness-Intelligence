@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { apiSend } from "@/lib/client/api";
+import { apiSend, invalidateApi } from "@/lib/client/api";
+import { prefetchRouteApis } from "@/lib/client/nav-prefetch";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/shared/ui";
 import { MobileNav } from "@/components/dashboard/mobile-nav";
@@ -28,6 +29,7 @@ export function Sidebar() {
 
   async function logout() {
     await apiSend("/api/auth/logout", "POST");
+    invalidateApi();
     router.replace("/login");
     router.refresh();
   }
@@ -51,6 +53,8 @@ export function Sidebar() {
               <Link
                 key={item.href}
                 href={item.href}
+                onMouseEnter={() => prefetchRouteApis(item.href)}
+                onFocus={() => prefetchRouteApis(item.href)}
                 className={cn(
                   "pressable rounded-[var(--radius-control)] px-3 py-2.5 text-sm font-medium transition",
                   active

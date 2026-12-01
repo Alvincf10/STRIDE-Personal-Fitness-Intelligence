@@ -17,6 +17,8 @@ import { formatDistance } from "@/lib/utils/units";
 type DailySuggestion = {
   ruleId: string;
   ruleVersion: string;
+  priority?: number;
+  safety?: boolean;
   workoutType: string;
   title: string;
   description: string;
@@ -27,6 +29,12 @@ type DailySuggestion = {
   dataSufficiency: string;
   confidence: string;
   evidence: Array<{ metric: string; value: number | string; unit?: string }>;
+  supportingInsights?: Array<{
+    ruleId: string;
+    title: string;
+    description: string;
+    severity: string;
+  }>;
   generatedAt: string;
 };
 
@@ -61,6 +69,19 @@ type CalendarResponse = {
     adherencePct: number | null;
     calculationVersion: string;
   };
+};
+
+type TrainingDecisionView = {
+  recommendation: string;
+  status: string;
+  summary: string;
+  ruleVersion: string;
+  calculationVersion: string;
+  allowedAlternatives: string[];
+  blockedOptions: string[];
+  reasons: Array<{ code: string; message: string; severity: string }>;
+  conflicts: Array<{ code: string; message: string }>;
+  dataSufficiency: { status: string; missingInputs: string[] };
 };
 
 const EVIDENCE_LABELS: Record<string, string> = {
@@ -126,6 +147,7 @@ function workoutLabel(type: string) {
 
 export default function CoachPage() {
   const [data, setData] = useState<CalendarResponse | null>(null);
+  const [decision, setDecision] = useState<TrainingDecisionView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -134,10 +156,12 @@ export default function CoachPage() {
     setLoading(true);
     setError(null);
     try {
-      const calendar = await apiGet<CalendarResponse>(
-        "/api/v1/coach/calendar?days=14"
-      );
+      const [calendar, trainingDecision] = await Promise.all([
+        apiGet<CalendarResponse>("/api/v1/coach/calendar?days=14"),
+        apiGet<TrainingDecisionView>("/api/v1/training-decision/today"),
+      ]);
       setData(calendar);
+      setDecision(trainingDecision);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load coach");
     } finally {
@@ -153,6 +177,7 @@ export default function CoachPage() {
     setBusy(true);
     try {
       await apiSend("/api/v1/recommendations/evaluate", "POST");
+      await apiSend("/api/v1/training-decision/recalculate", "POST", {});
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Evaluation failed");
@@ -169,8 +194,8 @@ export default function CoachPage() {
     <div>
       <PageHeader
         eyebrow="Coach"
-        title="Today's training suggestion"
-        description="A simple plan from your recovery and recent volume. Not medical advice."
+        title="Today's training decision"
+        description="One primary recommendation from recovery, load, plan, and data quality. Not medical advice."
         actions={
           <Button onClick={refreshRules} disabled={busy}>
             {busy ? "Refreshing…" : "Refresh"}
@@ -184,7 +209,23 @@ export default function CoachPage() {
         <div className="space-y-5">
           <Panel hero>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="accent">{workoutLabel(suggestion.workoutType)}</Badge>
+              <Badge tone="accent">
+                {decision?.recommendation ??
+                  workoutLabel(suggestion.workoutType)}
+              </Badge>
+              {decision ? (
+                <Badge
+                  tone={
+                    decision.status === "READY"
+                      ? "accent"
+                      : decision.status === "INSUFFICIENT_DATA"
+                        ? "danger"
+                        : "warning"
+                  }
+                >
+                  {decision.status}
+                </Badge>
+              ) : null}
               <Badge
                 tone={
                   suggestion.dataSufficiency === "sufficient"
@@ -203,6 +244,11 @@ export default function CoachPage() {
                     ? "Medium confidence"
                     : "Low confidence"}
               </Badge>
+              <Badge>Rule {suggestion.ruleId}</Badge>
+              {decision ? (
+                <Badge>decision v{decision.ruleVersion}</Badge>
+              ) : null}
+              {suggestion.safety ? <Badge tone="warning">safety</Badge> : null}
             </div>
 
             <h2 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">
@@ -256,7 +302,32 @@ export default function CoachPage() {
               </ul>
               <p className="mt-3 text-xs text-[var(--muted)]">
                 Rule {suggestion.ruleId}
+                {suggestion.priority != null
+                  ? ` · priority ${suggestion.priority}`
+                  : ""}
+                {suggestion.safety ? " · safety" : ""}
+                {decision
+                  ? ` · calc ${decision.calculationVersion}`
+                  : ""}
               </p>
+              {decision?.conflicts?.length ? (
+                <ul className="mt-3 space-y-1 text-sm text-[var(--muted)]">
+                  {decision.conflicts.map((c) => (
+                    <li key={c.code}>Conflict: {c.message}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {decision?.allowedAlternatives?.length ? (
+                <p className="mt-3 text-xs text-[var(--muted)]">
+                  Allowed alternatives:{" "}
+                  {decision.allowedAlternatives.join(", ")}
+                </p>
+              ) : null}
+              {decision?.blockedOptions?.length ? (
+                <p className="mt-1 text-xs text-[var(--warning)]">
+                  Blocked: {decision.blockedOptions.join(", ")}
+                </p>
+              ) : null}
             </div>
           </Panel>
 

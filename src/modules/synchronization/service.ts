@@ -167,6 +167,12 @@ async function runSync(jobId: string, type: "activities" | "health" | "reconcili
         recordsCreated: created,
         recordsUpdated: updated,
       });
+      const { invalidateDerivedMetrics } = await import(
+        "@/modules/calculation-engine/derived-cache"
+      );
+      await invalidateDerivedMetrics(
+        type === "reconciliation" ? "all" : "activities"
+      );
       return;
     }
 
@@ -193,6 +199,10 @@ async function runSync(jobId: string, type: "activities" | "health" | "reconcili
         recordsCreated: result.upserted,
         recordsUpdated: 0,
       });
+      const { invalidateDerivedMetrics } = await import(
+        "@/modules/calculation-engine/derived-cache"
+      );
+      await invalidateDerivedMetrics("health");
       return;
     }
 

@@ -192,15 +192,28 @@ function qualityWorkout(
   };
 }
 
+/** Peak long before race: race distance for ≤15k; ~90% HM; ~70–75% marathon. */
+function targetPeakLongKm(distanceKm: number, profilePeakLongKm: number): number {
+  const raceBased =
+    distanceKm <= 15
+      ? distanceKm
+      : distanceKm <= 22
+        ? distanceKm * 0.9
+        : distanceKm * 0.72;
+  return roundHalf(Math.min(profilePeakLongKm, raceBased));
+}
+
 function buildWeekWorkouts(
   weekStart: Date,
   weekEnd: Date,
   raceDate: Date,
   volumeKm: number,
+  longRunKm: number,
   phase: PlanPhase
 ): PlanWorkout[] {
   const workouts: PlanWorkout[] = [];
   const raceDayDiff = (date: Date) => diffDays(raceDate, date);
+  const remainingAfterLong = Math.max(0, volumeKm - longRunKm);
 
   for (
     let cursor = new Date(weekStart);
@@ -258,7 +271,7 @@ function buildWeekWorkouts(
         weekday,
         type: q.type,
         title: q.title,
-        distanceKm: q.distanceKm,
+        distanceKm: Math.min(q.distanceKm, roundHalf(remainingAfterLong * 0.35)),
         zone: q.zone,
       });
       continue;
@@ -270,7 +283,7 @@ function buildWeekWorkouts(
         weekday,
         type: "recovery",
         title: "Recovery jog",
-        distanceKm: roundHalf(volumeKm * 0.12),
+        distanceKm: roundHalf(Math.max(2, remainingAfterLong * 0.18)),
         zone: "Zone 2",
       });
       continue;
@@ -282,7 +295,7 @@ function buildWeekWorkouts(
         weekday,
         type: "long_run",
         title: "Long run",
-        distanceKm: roundHalf(volumeKm * 0.34),
+        distanceKm: longRunKm,
         zone: "Zone 2",
       });
       continue;
@@ -293,7 +306,7 @@ function buildWeekWorkouts(
       weekday,
       type: "easy",
       title: "Easy aerobic",
-      distanceKm: roundHalf(volumeKm * 0.18),
+      distanceKm: roundHalf(Math.max(2, remainingAfterLong * 0.28)),
       zone: "Zone 2",
     });
   }
@@ -353,6 +366,7 @@ export function buildRacePlan(input: BuildRacePlanInput): RacePlan {
 
   const distanceKm = distanceMeters / 1000;
   const profile = resolveProfile(distanceKm);
+  const peakLongTarget = targetPeakLongKm(distanceKm, profile.peakLongKm);
 
   const totalWeeks = clamp(
     Math.floor(daysToRace / 7) + 1,
@@ -363,13 +377,28 @@ export function buildRacePlan(input: BuildRacePlanInput): RacePlan {
   const taperWeeks = Math.min(profile.taperWeeks, nonRaceWeeks);
   const buildWeeks = Math.max(0, nonRaceWeeks - taperWeeks);
 
+  // Long runs ramp from recent longest toward race-appropriate peak.
+  const startLong = clamp(
+    Math.max(
+      input.longestRecentKm > 0 ? input.longestRecentKm : peakLongTarget * 0.4,
+      3
+    ),
+    3,
+    peakLongTarget
+  );
+
+  // Weekly volume must be able to host the long run (≤ ~40% of the week).
   const startWeekly = clamp(
-    Math.max(input.currentWeeklyKm, profile.minStartKm),
+    Math.max(
+      input.currentWeeklyKm,
+      profile.minStartKm,
+      startLong / 0.38
+    ),
     profile.minStartKm,
     profile.maxPeakKm
   );
   const peakWeekly = clamp(
-    startWeekly * profile.growth,
+    Math.max(startWeekly * profile.growth, peakLongTarget / 0.38),
     profile.minStartKm,
     profile.maxPeakKm
   );
@@ -377,6 +406,7 @@ export function buildRacePlan(input: BuildRacePlanInput): RacePlan {
   const weeks: PlanWeek[] = [];
   let peakSeen = 0;
   let peakLongSeen = 0;
+  let previousLong = startLong;
 
   for (let w = 0; w < totalWeeks; w++) {
     const weekStart = addDays(today, w * 7);
@@ -385,41 +415,74 @@ export function buildRacePlan(input: BuildRacePlanInput): RacePlan {
 
     let phase: PlanPhase;
     let volumeKm: number;
+    let longRunKm: number;
     let isCutback = false;
 
     if (w === totalWeeks - 1) {
       phase = "race";
       volumeKm = peakWeekly * 0.5;
+      longRunKm = 0; // race day replaces the long
     } else if (w < buildWeeks) {
       const p = buildWeeks === 1 ? 1 : w / (buildWeeks - 1);
       volumeKm = startWeekly + (peakWeekly - startWeekly) * p;
+      const rawLong = startLong + (peakLongTarget - startLong) * p;
+      // Cap week-to-week long growth (~10%) so jumps stay safe.
+      longRunKm = roundHalf(
+        Math.min(peakLongTarget, rawLong, previousLong * 1.1)
+      );
       if ((w + 1) % 4 === 0 && w !== buildWeeks - 1) {
         volumeKm *= 0.8;
+        longRunKm = roundHalf(longRunKm * 0.85);
         isCutback = true;
       }
       phase = p < 0.4 ? "base" : p < 0.8 ? "build" : "peak";
     } else {
       const t = w - buildWeeks;
       volumeKm = peakWeekly * Math.max(0.4, 0.7 - 0.15 * t);
+      longRunKm = roundHalf(
+        peakLongTarget * Math.max(0.45, 0.75 - 0.15 * t)
+      );
       phase = "taper";
     }
 
-    const longRunKm = Math.min(
-      profile.peakLongKm,
-      roundHalf(volumeKm * 0.34)
-    );
+    // Raise the week to fit the long run, then keep long ≤ 45% share.
+    if (phase !== "race" && longRunKm > 0) {
+      volumeKm = Math.max(volumeKm, longRunKm / 0.38);
+      longRunKm = roundHalf(
+        Math.min(longRunKm, volumeKm * 0.45, peakLongTarget)
+      );
+    }
+    if (phase !== "race" && longRunKm < 3 && volumeKm >= 8) {
+      longRunKm = 3;
+    }
 
     const workouts = buildWeekWorkouts(
       weekStart,
       weekEnd,
       raceDate,
-      volumeKm,
+      roundHalf(volumeKm),
+      longRunKm,
       phase
     ).map((wo) =>
       wo.type === "race"
-        ? { ...wo, distanceKm: roundHalf(distanceKm), title: `Race day · ${roundHalf(distanceKm)} km` }
+        ? {
+            ...wo,
+            distanceKm: roundHalf(distanceKm),
+            title: `Race day · ${roundHalf(distanceKm)} km`,
+          }
         : wo
     );
+
+    const scheduledLong = workouts.reduce(
+      (max, wo) =>
+        wo.type === "long_run" ? Math.max(max, wo.distanceKm ?? 0) : max,
+      0
+    );
+    longRunKm = roundHalf(scheduledLong);
+
+    if (phase !== "race" && !isCutback && longRunKm > 0) {
+      previousLong = longRunKm;
+    }
 
     peakSeen = Math.max(peakSeen, volumeKm);
     peakLongSeen = Math.max(peakLongSeen, longRunKm);
@@ -437,17 +500,22 @@ export function buildRacePlan(input: BuildRacePlanInput): RacePlan {
   }
 
   const notes: string[] = [
-    "Progression is capped at roughly +10% weekly volume, with a cutback every 4th build week.",
+    "Weekly volume and long runs progress toward race distance, with ~+10% long-run growth and a cutback every 4th build week.",
     `Plan scales from your recent running: ~${base.currentWeeklyKm.toFixed(
       1
     )} km/week over the last ${windowDays} days, longest recent run ${base.longestRecentKm.toFixed(
       1
-    )} km.`,
+    )} km → peak long ${roundHalf(peakLongSeen)} km.`,
     "Guidance only — not medical advice. Adjust to how you feel and any coach or clinician input.",
   ];
   if (dataSufficiency === "insufficient") {
     notes.push(
       "Thin running history: the plan uses conservative minimum volumes. Log more runs to tighten it to your real fitness."
+    );
+  }
+  if (buildWeeks < 4 && peakLongTarget > startLong + 2) {
+    notes.push(
+      "Short runway to race day: long runs may not fully reach race distance before taper."
     );
   }
 

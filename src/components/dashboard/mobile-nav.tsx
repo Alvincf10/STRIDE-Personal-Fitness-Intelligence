@@ -4,7 +4,8 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { apiSend } from "@/lib/client/api";
+import { apiSend, invalidateApi } from "@/lib/client/api";
+import { prefetchRouteApis } from "@/lib/client/nav-prefetch";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/shared/ui";
 
@@ -56,6 +57,7 @@ export function MobileNav() {
 
   async function logout() {
     await apiSend("/api/auth/logout", "POST");
+    invalidateApi();
     setMoreOpen(false);
     router.replace("/login");
     router.refresh();
@@ -95,6 +97,8 @@ export function MobileNav() {
               <Link
                 key={item.href}
                 href={item.href}
+                onTouchStart={() => prefetchRouteApis(item.href)}
+                onMouseEnter={() => prefetchRouteApis(item.href)}
                 className={cn(
                   "pressable flex min-h-12 flex-col items-center justify-center rounded-[var(--radius-control)] px-1 text-[11px] font-semibold leading-tight",
                   active
@@ -151,6 +155,8 @@ export function MobileNav() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      onTouchStart={() => prefetchRouteApis(item.href)}
+                      onMouseEnter={() => prefetchRouteApis(item.href)}
                       className={cn(
                         "pressable flex min-h-12 items-center rounded-[var(--radius-control)] px-4 text-sm font-semibold",
                         active

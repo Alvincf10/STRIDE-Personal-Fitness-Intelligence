@@ -12,8 +12,12 @@ import {
   type AnalyticsToolResult,
   type ToolStatus,
 } from "@/modules/ai/tools";
+import {
+  compactQualitySnapshot,
+  getDataQualitySnapshot,
+} from "@/modules/data-quality/snapshot";
 
-export const CONTEXT_VERSION = "1.0.0";
+export const CONTEXT_VERSION = "1.1.0";
 
 export type ContextSufficiency = "sufficient" | "limited" | "insufficient";
 
@@ -28,6 +32,8 @@ export type AIContext = {
   limitations: string[];
   evidence: EvidenceItem[];
   data: Record<string, unknown>;
+  /** Shared DQ snapshot so AI and UI agree on readiness (FR-009). */
+  dataQuality?: ReturnType<typeof compactQualitySnapshot>;
 };
 
 export type MergeResult = {
@@ -98,7 +104,7 @@ export async function buildAIContext(params: {
   periodEnd?: Date;
 }): Promise<AIContext> {
   const now = params.now ?? new Date();
-  const [settings, results] = await Promise.all([
+  const [settings, results, qualitySnapshot] = await Promise.all([
     getOrCreateSettings(),
     runAnalyticsTools(params.tools, {
       now,
@@ -106,6 +112,7 @@ export async function buildAIContext(params: {
       periodStart: params.periodStart,
       periodEnd: params.periodEnd,
     }),
+    getDataQualitySnapshot({ now }),
   ]);
 
   const merged = mergeToolResults(results);
@@ -125,6 +132,18 @@ export async function buildAIContext(params: {
         }
       : defaultRange(now);
 
+  const dataQuality = compactQualitySnapshot(qualitySnapshot);
+  const qualityLimitations = dataQuality.features
+    .filter(
+      (f) =>
+        f.status === "insufficient" ||
+        f.status === "unavailable" ||
+        f.status === "invalid" ||
+        f.status === "stale"
+    )
+    .slice(0, 5)
+    .map((f) => `${f.featureId}: ${f.explanation}`);
+
   return {
     contextVersion: CONTEXT_VERSION,
     generatedAt: now.toISOString(),
@@ -132,10 +151,17 @@ export async function buildAIContext(params: {
     dateRange,
     intent: params.intent,
     dataSufficiency: merged.dataSufficiency,
-    sources: merged.sources,
-    limitations: merged.limitations,
+    sources: [...merged.sources, "data_quality_snapshot"],
+    limitations: [...new Set([...merged.limitations, ...qualityLimitations])].slice(
+      0,
+      12
+    ),
     evidence: merged.evidence,
-    data: merged.data,
+    data: {
+      ...merged.data,
+      data_quality: dataQuality,
+    },
+    dataQuality,
   };
 }
 
@@ -163,6 +189,7 @@ export function serializeContext(context: AIContext): string {
       intent: context.intent,
       dataSufficiency: context.dataSufficiency,
       limitations: context.limitations,
+      dataQuality: context.dataQuality,
       evidence: context.evidence.map((item) => ({
         id: item.id,
         label: item.label,

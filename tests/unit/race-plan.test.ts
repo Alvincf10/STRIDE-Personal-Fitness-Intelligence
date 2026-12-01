@@ -106,4 +106,28 @@ describe("buildRacePlan", () => {
       .find((wo) => wo.type === "race");
     expect(raceWorkout?.distanceKm).toBe(15);
   });
+
+  it("ramps long runs toward 15k instead of freezing at ~34% of weekly volume", () => {
+    const plan = buildRacePlan({
+      type: "custom",
+      title: "15K",
+      targetDistanceMeters: 15000,
+      raceDate: "2026-03-23", // ~11 weeks from Jan 5
+      today,
+      currentWeeklyKm: 9.7,
+      longestRecentKm: 10,
+      sampleRuns: 12,
+    });
+    expect(plan.available).toBe(true);
+    expect(plan.peakLongRunKm).toBeGreaterThanOrEqual(14);
+    expect(plan.peakLongRunKm).toBeLessThanOrEqual(15);
+
+    const buildLongs = plan.weeks
+      .filter((w) => w.phase !== "race" && w.phase !== "taper")
+      .map((w) => w.longRunKm);
+    expect(Math.max(...buildLongs)).toBeGreaterThanOrEqual(14);
+
+    // First build long should respect recent longest, not collapse to ~5 km.
+    expect(buildLongs[0]).toBeGreaterThanOrEqual(9);
+  });
 });

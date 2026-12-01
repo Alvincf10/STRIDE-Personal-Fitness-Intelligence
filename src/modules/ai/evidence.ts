@@ -7,7 +7,9 @@ export type EvidenceSource =
   | "hr_zones"
   | "goal"
   | "training_plan"
-  | "data_quality";
+  | "data_quality"
+  | "deterministic_coach"
+  | "training_decision";
 
 export type EvidenceItem = {
   id: string;

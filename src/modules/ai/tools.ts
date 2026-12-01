@@ -4,6 +4,7 @@ import { Activity, DailyMetrics } from "@/models";
 import { getGoalProgress } from "@/modules/race-goals/service";
 import { getRecoveryOverview } from "@/modules/recovery/service";
 import { getLatestBaselines } from "@/modules/personal-intelligence/baselines";
+import { getDailySuggestion } from "@/modules/running-coach/daily-suggestion";
 import { getTrainingLoad } from "@/modules/training-load/service";
 import { getHrZoneIntelligence } from "@/modules/hr-zones/service";
 import type { EvidenceItem } from "@/modules/ai/evidence";
@@ -37,6 +38,8 @@ const TOOL_LABELS: Record<AnalyticsToolName, string> = {
   get_personal_baseline: "Personal baselines",
   get_race_prediction: "Race prediction",
   get_training_plan: "Training plan",
+  get_coach_recommendation: "Deterministic Coach",
+  get_training_decision: "Training Decision Engine",
 };
 
 function cached<T>(
@@ -834,6 +837,141 @@ async function trainingPlan(
   };
 }
 
+async function coachRecommendation(): Promise<AnalyticsToolResult> {
+  const suggestion = await getDailySuggestion();
+  const evidence: EvidenceItem[] = [
+    {
+      id: "coach.ruleId",
+      label: "Deterministic Coach rule",
+      value: suggestion.ruleId,
+      source: "deterministic_coach",
+      detail: suggestion.title,
+    },
+    {
+      id: "coach.workoutType",
+      label: "Coach workout type",
+      value: suggestion.workoutType,
+      source: "deterministic_coach",
+    },
+    {
+      id: "coach.title",
+      label: "Coach primary recommendation",
+      value: suggestion.title,
+      source: "deterministic_coach",
+      detail: suggestion.description,
+    },
+  ];
+  if (suggestion.suggestedZone) {
+    evidence.push({
+      id: "coach.zone",
+      label: "Coach suggested zone",
+      value: suggestion.suggestedZone,
+      source: "deterministic_coach",
+    });
+  }
+
+  return {
+    name: "get_coach_recommendation",
+    label: TOOL_LABELS.get_coach_recommendation,
+    available: true,
+    status:
+      suggestion.dataSufficiency === "sufficient" ? "ready" : "limited",
+    data: {
+      ruleId: suggestion.ruleId,
+      ruleVersion: suggestion.ruleVersion,
+      priority: suggestion.priority,
+      safety: suggestion.safety,
+      workoutType: suggestion.workoutType,
+      title: suggestion.title,
+      description: suggestion.description,
+      suggestedDistanceKm: suggestion.suggestedDistanceKm ?? null,
+      suggestedDurationMinutes: suggestion.suggestedDurationMinutes ?? null,
+      suggestedZone: suggestion.suggestedZone ?? null,
+      confidence: suggestion.confidence,
+      dataSufficiency: suggestion.dataSufficiency,
+      supportingInsights: suggestion.supportingInsights,
+      authority:
+        "Deterministic Coach is the primary training recommendation. AI may explain or propose alternatives but cannot override safety constraints.",
+    },
+    evidence,
+    limitations: [
+      "Deterministic Coach output is authoritative for today's session safety.",
+      "AI explanations must not override Coach safety rules.",
+    ],
+    sources: ["deterministic_coach", "recovery", "training_load", "hr_zones"],
+  };
+}
+
+async function trainingDecisionTool(): Promise<AnalyticsToolResult> {
+  const { getTrainingDecision } = await import(
+    "@/modules/training-decision/service"
+  );
+  const decision = await getTrainingDecision();
+  const evidence: EvidenceItem[] = [
+    {
+      id: "decision.recommendation",
+      label: "Training decision",
+      value: decision.recommendation,
+      source: "training_decision",
+      detail: decision.summary,
+    },
+    {
+      id: "decision.status",
+      label: "Decision status",
+      value: decision.status,
+      source: "training_decision",
+    },
+    {
+      id: "decision.ruleVersion",
+      label: "Decision rule version",
+      value: decision.ruleVersion,
+      source: "training_decision",
+    },
+  ];
+  for (const reason of decision.reasons.slice(0, 4)) {
+    evidence.push({
+      id: `decision.reason.${reason.code}`,
+      label: reason.code,
+      value: reason.message,
+      source: "training_decision",
+    });
+  }
+
+  return {
+    name: "get_training_decision",
+    label: TOOL_LABELS.get_training_decision,
+    available: decision.recommendation !== "NO_RECOMMENDATION",
+    status:
+      decision.status === "INSUFFICIENT_DATA"
+        ? "insufficient_data"
+        : decision.dataSufficiency.status === "SUFFICIENT"
+          ? "ready"
+          : "limited",
+    data: {
+      ...decision,
+      authority:
+        "Training Decision Engine is authoritative. AI may explain evidence and suggest only allowedAlternatives. Never recommend blockedOptions or override safety.",
+    },
+    evidence,
+    limitations: [
+      "AI must preserve recommendation and status from the decision payload.",
+      "AI must not invent thresholds or suggest blockedOptions.",
+      ...(decision.dataSufficiency.missingInputs.length
+        ? [
+            `Missing inputs: ${decision.dataSufficiency.missingInputs.join(", ")}`,
+          ]
+        : []),
+    ],
+    sources: [
+      "training_decision",
+      "deterministic_coach",
+      "recovery",
+      "training_load",
+      "data_quality",
+    ],
+  };
+}
+
 export async function runAnalyticsTool(
   name: AnalyticsToolName,
   options: AnalyticsToolOptions = {}
@@ -851,6 +989,10 @@ export async function runAnalyticsTool(
       return racePrediction(options);
     case "get_training_plan":
       return trainingPlan(options);
+    case "get_coach_recommendation":
+      return coachRecommendation();
+    case "get_training_decision":
+      return trainingDecisionTool();
     default:
       throw new Error(`Unknown analytics tool: ${name}`);
   }

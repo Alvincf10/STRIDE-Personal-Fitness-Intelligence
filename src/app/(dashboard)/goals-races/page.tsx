@@ -135,9 +135,19 @@ function toDateInput(iso?: string) {
   return new Date(iso).toISOString().slice(0, 10);
 }
 
-function weekdayLabel(date: string) {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+function planDayLabel(date: string) {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
     weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+function planDateLabel(date: string) {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
     timeZone: "UTC",
   });
 }
@@ -608,6 +618,19 @@ export default function GoalsRacesPage() {
                               recent volume · longest recent run{" "}
                               {progress.plan.longestRecentKm.toFixed(1)} km.
                             </p>
+                            <p className="mt-1 text-sm text-[var(--text)]">
+                              Long runs ramp{" "}
+                              {progress.plan.longestRecentKm.toFixed(1)} km →{" "}
+                              {progress.plan.peakLongRunKm} km
+                              {goal.targetDistanceMeters
+                                ? ` (race ${
+                                    Math.round(
+                                      (goal.targetDistanceMeters / 1000) * 10
+                                    ) / 10
+                                  } km)`
+                                : ""}
+                              .
+                            </p>
 
                             <div className="mt-4 space-y-2">
                               {progress.plan.weeks.map((week) => (
@@ -632,8 +655,8 @@ export default function GoalsRacesPage() {
                                       ) : null}
                                     </div>
                                     <span className="metric-figure text-xs text-[var(--muted)]">
-                                      {week.weekStart.slice(5)} →{" "}
-                                      {week.weekEnd.slice(5)} ·{" "}
+                                      {planDateLabel(week.weekStart)} →{" "}
+                                      {planDateLabel(week.weekEnd)} ·{" "}
                                       {week.targetVolumeKm} km · long{" "}
                                       {week.longRunKm} km
                                     </span>
@@ -644,14 +667,9 @@ export default function GoalsRacesPage() {
                                         key={wo.date}
                                         className="rounded-[0.75rem] border border-[var(--border)]/70 px-2 py-2"
                                       >
-                                        <div className="flex items-center justify-between gap-1">
-                                          <span className="text-xs font-semibold">
-                                            {weekdayLabel(wo.date)}
-                                          </span>
-                                          <span className="text-[0.65rem] text-[var(--muted)]">
-                                            {wo.date.slice(8)}
-                                          </span>
-                                        </div>
+                                        <p className="text-xs font-semibold leading-tight">
+                                          {planDayLabel(wo.date)}
+                                        </p>
                                         <div className="mt-1">
                                           <Badge
                                             tone={

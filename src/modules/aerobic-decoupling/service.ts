@@ -1,7 +1,8 @@
 import { connectMongo } from "@/lib/database/mongoose";
 import { Activity, ActivityDetail } from "@/models";
+import { CALCULATION_VERSIONS } from "@/modules/calculation-engine/versions";
 
-export const CALCULATION_VERSION = "1.0.0";
+export const CALCULATION_VERSION = CALCULATION_VERSIONS.decoupling;
 export const METHOD = "half_split_speed_over_hr";
 
 /** Minimum moving samples with both HR and pace. */
@@ -206,6 +207,38 @@ function summarizeHalf(
 }
 
 export async function getAerobicDecoupling(params?: {
+  days?: number;
+  activityId?: string;
+}) {
+  if (params?.activityId) {
+    return computeAerobicDecoupling(params);
+  }
+  const days = Math.min(90, Math.max(7, params?.days ?? 28));
+  const { getOrComputeDerived } = await import(
+    "@/modules/calculation-engine/derived-cache"
+  );
+  const { CALCULATION_VERSIONS } = await import(
+    "@/modules/calculation-engine/versions"
+  );
+  const cached = await getOrComputeDerived({
+    metricId: "decoupling",
+    periodKey: `decoupling:${days}d`,
+    version: CALCULATION_VERSIONS.decoupling,
+    compute: async () => {
+      const value = await computeAerobicDecoupling(params);
+      const dataSufficiency =
+        value.status === "ready"
+          ? ("sufficient" as const)
+          : value.status === "limited"
+            ? ("limited" as const)
+            : ("insufficient" as const);
+      return { value, dataSufficiency };
+    },
+  });
+  return cached.value;
+}
+
+async function computeAerobicDecoupling(params?: {
   days?: number;
   activityId?: string;
 }) {

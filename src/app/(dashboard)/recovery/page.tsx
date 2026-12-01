@@ -10,7 +10,8 @@ import {
   PageHeader,
   Panel,
 } from "@/components/shared/ui";
-import { apiGet, apiSend } from "@/lib/client/api";
+import { apiSend, peekApiCache } from "@/lib/client/api";
+import { loadParallel } from "@/lib/client/load-parallel";
 import { formatDuration } from "@/lib/utils/units";
 
 type RecoveryOverview = {
@@ -88,34 +89,70 @@ type Movement = {
   }>;
 };
 
+const RECOVERY_OVERVIEW = "/api/v1/recovery/overview";
+
 export default function RecoveryPage() {
-  const [data, setData] = useState<RecoveryOverview | null>(null);
-  const [timeline, setTimeline] = useState<EnergyTimeline | null>(null);
-  const [movement, setMovement] = useState<Movement | null>(null);
-  const [date, setDate] = useState<string | undefined>(undefined);
+  const [data, setData] = useState<RecoveryOverview | null>(
+    () => peekApiCache<RecoveryOverview>(RECOVERY_OVERVIEW) ?? null
+  );
+  const [timeline, setTimeline] = useState<EnergyTimeline | null>(
+    () =>
+      peekApiCache<EnergyTimeline>("/api/v1/recovery/energy-timeline") ?? null
+  );
+  const [movement, setMovement] = useState<Movement | null>(
+    () =>
+      peekApiCache<Movement>("/api/v1/movement/overview?days=28") ?? null
+  );
+  const [date, setDate] = useState<string | undefined>(
+    () =>
+      peekApiCache<EnergyTimeline>("/api/v1/recovery/energy-timeline")?.date
+  );
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () => peekApiCache<RecoveryOverview>(RECOVERY_OVERVIEW) === undefined
+  );
   const [syncing, setSyncing] = useState(false);
 
   async function load(selectedDate?: string) {
-    setLoading(true);
-    setError(null);
-    try {
-      const q = selectedDate ? `?date=${encodeURIComponent(selectedDate)}` : "";
-      const [overview, energy, move] = await Promise.all([
-        apiGet<RecoveryOverview>("/api/v1/recovery/overview"),
-        apiGet<EnergyTimeline>(`/api/v1/recovery/energy-timeline${q}`),
-        apiGet<Movement>("/api/v1/movement/overview?days=28"),
-      ]);
-      setData(overview);
-      setTimeline(energy);
-      setMovement(move);
-      setDate(energy.date);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load recovery");
-    } finally {
-      setLoading(false);
+    const switchingDate = Boolean(selectedDate);
+    if (switchingDate || peekApiCache(RECOVERY_OVERVIEW) === undefined) {
+      setLoading(true);
     }
+    setError(null);
+    const q = selectedDate ? `?date=${encodeURIComponent(selectedDate)}` : "";
+    const timelinePath = `/api/v1/recovery/energy-timeline${q}`;
+
+    await loadParallel(
+      [
+        {
+          path: RECOVERY_OVERVIEW,
+          apply: (overview) => {
+            setData(overview as RecoveryOverview);
+            setLoading(false);
+          },
+        },
+        {
+          path: timelinePath,
+          apply: (energy) => {
+            const typed = energy as EnergyTimeline;
+            setTimeline(typed);
+            setDate(typed.date);
+          },
+        },
+        {
+          path: "/api/v1/movement/overview?days=28",
+          apply: (move) => setMovement(move as Movement),
+        },
+      ],
+      {
+        onError: (err) => {
+          if (peekApiCache(RECOVERY_OVERVIEW) === undefined) {
+            setError(err.message);
+          }
+        },
+      }
+    );
+    setLoading(false);
   }
 
   useEffect(() => {
@@ -158,8 +195,8 @@ export default function RecoveryPage() {
           </button>
         }
       />
-      {loading ? <LoadingState /> : null}
-      {error ? <ErrorState message={error} /> : null}
+      {loading && !data ? <LoadingState /> : null}
+      {error && !data ? <ErrorState message={error} /> : null}
       {data ? (
         <div className="space-y-4">
           <Panel hero>

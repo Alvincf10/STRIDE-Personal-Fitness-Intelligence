@@ -23,6 +23,8 @@ type Overview = {
     hrSampleActivities: number;
     featuresReady: number;
     featuresLimited: number;
+    featuresPartial?: number;
+    featuresStale?: number;
     featuresBlocked: number;
   };
   syncHealth: {
@@ -73,6 +75,7 @@ type Overview = {
     minimumSampleCount: number;
     missingMetrics: string[];
     explanation: string;
+    nextAction?: string | null;
   }>;
   calculationVersion: string;
 };
@@ -98,13 +101,17 @@ const METRIC_HELP: Record<string, string> = {
 
 const STATUS_LABEL: Record<string, string> = {
   available: "Ada data",
-  partial: "Sebagian",
+  partial: "Sebagian / partial",
   empty: "Belum ada",
   ready: "Siap",
   limited: "Terbatas",
+  insufficient: "Belum cukup",
   insufficient_data: "Belum cukup",
+  unavailable: "Tidak tersedia",
   not_synced: "Belum sync",
   not_supported: "Tidak tersedia",
+  stale: "Kadaluarsa sync",
+  invalid: "Tidak valid",
   success: "Sukses",
   failed: "Gagal",
   error: "Error",
@@ -124,12 +131,17 @@ function toneFor(status: string): "accent" | "warning" | "danger" | "neutral" {
     status === "limited" ||
     status === "partial" ||
     status === "empty" ||
+    status === "insufficient" ||
     status === "insufficient_data" ||
-    status === "not_synced"
+    status === "unavailable" ||
+    status === "not_synced" ||
+    status === "stale"
   ) {
     return "warning";
   }
-  if (status === "failed" || status === "error") return "danger";
+  if (status === "failed" || status === "error" || status === "invalid") {
+    return "danger";
+  }
   return "neutral";
 }
 
@@ -279,11 +291,29 @@ export default function DataQualityPage() {
           <Panel>
             <h2 className="text-lg font-bold">Fitur STRIDE — siap atau belum?</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Ini yang kamu pakai di Performance / Recovery / Coach. Kalau
-              “belum cukup”, sync dulu atau lari lagi.
+              Ini yang kamu pakai di Performance / Recovery / Coach / Decision
+              Engine. Kalau “belum cukup”, sync dulu atau lari lagi — rekomendasi
+              latihan tidak ditampilkan seolah valid.
             </p>
+            {data.summary.featuresBlocked > 0 ? (
+              <p className="mt-2 rounded-[0.75rem] border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3 py-2 text-sm text-[var(--text)]">
+                {data.summary.featuresBlocked} fitur blocked — Training Decision
+                Engine bisa status INSUFFICIENT_DATA / PARTIAL sampai data
+                diperbaiki.
+              </p>
+            ) : null}
             <ul className="mt-4 space-y-3">
-              {data.readiness.map((f) => (
+              {[...data.readiness]
+                .sort((a, b) => {
+                  const rank = (status: string) =>
+                    status === "ready" || status === "available"
+                      ? 2
+                      : status === "partial" || status === "limited"
+                        ? 1
+                        : 0;
+                  return rank(a.status) - rank(b.status);
+                })
+                .map((f) => (
                 <li
                   key={f.featureId}
                   className="rounded-[1.1rem] border border-[var(--border)] bg-[var(--surface)]/35 px-4 py-4"
@@ -297,6 +327,11 @@ export default function DataQualityPage() {
                   <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
                     {f.explanation}
                   </p>
+                  {f.nextAction ? (
+                    <p className="mt-2 text-sm text-[var(--text)]">
+                      Next: {f.nextAction}
+                    </p>
+                  ) : null}
                   <p className="mt-2 text-xs text-[var(--muted)]">
                     Sampel {f.sampleCount}/{f.minimumSampleCount}
                     {f.missingMetrics.length

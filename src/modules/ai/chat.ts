@@ -18,6 +18,10 @@ import {
   type AILanguage,
 } from "@/modules/ai/types";
 import {
+  buildCoachAuthority,
+  detectCoachConflict,
+} from "@/modules/ai/conflict";
+import {
   validateChatResponse,
   type ChatResponseContent,
 } from "@/modules/ai/validation";
@@ -261,6 +265,13 @@ export async function sendChatMessage(input: {
     { new: true }
   ).lean();
 
+  const coachRecommendation = buildCoachAuthority(context.data);
+  const coachConflict = detectCoachConflict({
+    coach: coachRecommendation,
+    aiAnswer: content.answer,
+    language,
+  });
+
   return {
     conversation: serializeConversation(
       (updatedConversation ?? conversation) as ConversationLike
@@ -276,6 +287,8 @@ export async function sendChatMessage(input: {
     context: contextSummary(context),
     contextEvidence: context.evidence,
     uncertainty: content.uncertainty ?? null,
+    coachRecommendation,
+    coachConflict,
   };
 }
 

@@ -78,6 +78,11 @@ export async function parseStoredFit(garminActivityId: string) {
   artifact.sanitizedError = undefined;
   await artifact.save();
 
+  const { invalidateDerivedMetrics } = await import(
+    "@/modules/calculation-engine/derived-cache"
+  );
+  await invalidateDerivedMetrics("fit");
+
   return {
     garminActivityId,
     activityId: String(activity._id),

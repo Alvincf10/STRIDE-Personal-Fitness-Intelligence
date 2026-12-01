@@ -1,9 +1,10 @@
 import type { RuleResult } from "@/types/domain";
+import { VOLUME_REVIEW_THRESHOLD_PERCENT } from "@/modules/recommendations/volume-guards";
 
 export function evaluateWeeklyVolume(
   currentKm: number,
   previousKm: number,
-  thresholdPercent = 20
+  thresholdPercent = VOLUME_REVIEW_THRESHOLD_PERCENT
 ): RuleResult {
   // Tiny previous weeks (e.g. 0.03 km) explode % change and are not comparable.
   const MIN_PREVIOUS_KM = 5;

@@ -55,6 +55,27 @@ type ContextSummary = {
   evidenceCount: number;
 };
 
+type CoachRecommendation = {
+  ruleId: string;
+  ruleVersion: string;
+  priority: number;
+  safety: boolean;
+  workoutType: string;
+  title: string;
+  description: string;
+  suggestedZone?: string;
+  confidence: string;
+  dataSufficiency: string;
+};
+
+type CoachConflict = {
+  hasConflict: boolean;
+  severity: "none" | "info" | "warning";
+  message: string;
+  coach: CoachRecommendation;
+  aiHints: string[];
+};
+
 type ChatResponse = {
   conversation: Conversation;
   userMessage: Message;
@@ -66,6 +87,8 @@ type ChatResponse = {
   intent: string;
   context: ContextSummary;
   contextEvidence: EvidenceSnapshot[];
+  coachRecommendation?: CoachRecommendation | null;
+  coachConflict?: CoachConflict | null;
 };
 
 type Goal = {
@@ -79,7 +102,13 @@ type Proposal = {
   id: string;
   goalId: string;
   goalTitle: string;
-  status: "proposed" | "approved" | "rejected";
+  status:
+    | "draft"
+    | "pending_approval"
+    | "proposed"
+    | "approved"
+    | "rejected"
+    | "expired";
   summary: string;
   rationale: string;
   changes: Array<{
@@ -95,6 +124,7 @@ type Proposal = {
     status: "pass" | "warn" | "fail";
     detail?: string;
   }>;
+  validationErrors?: string[];
   model: string;
   createdAt: string | null;
 };
@@ -125,6 +155,9 @@ export default function AICoachPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [context, setContext] = useState<ContextSummary | null>(null);
+  const [coachRecommendation, setCoachRecommendation] =
+    useState<CoachRecommendation | null>(null);
+  const [coachConflict, setCoachConflict] = useState<CoachConflict | null>(null);
 
   const [goals, setGoals] = useState<Goal[]>([]);
   const [goalId, setGoalId] = useState("");
@@ -190,6 +223,8 @@ export default function AICoachPage() {
     setActiveId(null);
     setMessages([]);
     setContext(null);
+    setCoachRecommendation(null);
+    setCoachConflict(null);
     setNotice(null);
     setError(null);
     setInput("");
@@ -220,6 +255,8 @@ export default function AICoachPage() {
       setActiveId(response.conversation.id);
       setMessages((prev) => [...prev, response.userMessage, response.message]);
       setContext(response.context);
+      setCoachRecommendation(response.coachRecommendation ?? null);
+      setCoachConflict(response.coachConflict ?? null);
       if (response.notice) setNotice(response.notice);
       else if (!response.aiAvailable) {
         setNotice(
@@ -359,6 +396,45 @@ export default function AICoachPage() {
             {notice ? (
               <p className="mt-3 rounded-[0.75rem] border border-[var(--warning)]/40 px-3 py-2 text-xs text-[var(--warning)]">
                 {notice}
+              </p>
+            ) : null}
+
+            {coachRecommendation ? (
+              <div className="mt-3 rounded-[0.9rem] border border-[var(--accent)]/35 bg-[var(--accent)]/8 px-3 py-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="accent">Deterministic Coach</Badge>
+                  <Badge>{coachRecommendation.workoutType}</Badge>
+                  {coachRecommendation.safety ? (
+                    <Badge tone="warning">safety</Badge>
+                  ) : null}
+                  <span className="text-[0.65rem] text-[var(--muted)]">
+                    {coachRecommendation.ruleId}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-sm font-semibold text-[var(--text)]">
+                  {coachRecommendation.title}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                  {coachRecommendation.description}
+                </p>
+              </div>
+            ) : null}
+
+            {coachConflict?.hasConflict ? (
+              <div
+                className="mt-3 rounded-[0.9rem] border border-[var(--warning)]/50 px-3 py-2.5"
+                role="status"
+              >
+                <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--warning)]">
+                  Coach conflict
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text)]">
+                  {coachConflict.message}
+                </p>
+              </div>
+            ) : coachConflict && !coachConflict.hasConflict ? (
+              <p className="mt-2 text-[0.65rem] text-[var(--muted)]">
+                {coachConflict.message}
               </p>
             ) : null}
 
@@ -534,12 +610,15 @@ export default function AICoachPage() {
                         tone={
                           proposal.status === "approved"
                             ? "accent"
-                            : proposal.status === "rejected"
+                            : proposal.status === "rejected" ||
+                                proposal.status === "expired"
                               ? "danger"
                               : "warning"
                         }
                       >
-                        {proposal.status}
+                        {proposal.status === "proposed"
+                          ? "pending_approval"
+                          : proposal.status}
                       </Badge>
                       <span className="text-sm font-semibold">
                         {proposal.goalTitle}
@@ -585,7 +664,15 @@ export default function AICoachPage() {
                         </Badge>
                       ))}
                     </div>
-                    {proposal.status === "proposed" ? (
+                    {proposal.validationErrors?.length ? (
+                      <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-[var(--warning)]">
+                        {proposal.validationErrors.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {proposal.status === "proposed" ||
+                    proposal.status === "pending_approval" ? (
                       <div className="mt-3 flex gap-2">
                         <Button
                           onClick={() => void decide(proposal, "approve")}

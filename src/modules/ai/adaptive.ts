@@ -12,6 +12,7 @@ import { getAISettingsView, getResolvedProviderConfig } from "@/modules/ai/setti
 import { AIError, type AILanguage } from "@/modules/ai/types";
 import { parseAIJson, scanSafety } from "@/modules/ai/validation";
 import { getGoalProgress } from "@/modules/race-goals/service";
+import { VOLUME_PROPOSAL_CAP_PERCENT } from "@/modules/recommendations/volume-guards";
 import { getRecoveryOverview } from "@/modules/recovery/service";
 import { getTrainingLoad } from "@/modules/training-load/service";
 
@@ -237,8 +238,8 @@ export function validateAdjustment(params: {
       : 0;
   checks.push({
     id: "volume_increase_cap",
-    label: "Weekly volume increase ≤ 10%",
-    status: increasePct <= 10.01 ? "pass" : "fail",
+    label: `Weekly volume increase ≤ ${VOLUME_PROPOSAL_CAP_PERCENT}%`,
+    status: increasePct <= VOLUME_PROPOSAL_CAP_PERCENT + 0.01 ? "pass" : "fail",
     detail: `${increasePct.toFixed(1)}%`,
   });
 
@@ -329,6 +330,20 @@ function deterministicNarrative(adjustment: PlanAdjustment, language: AILanguage
   };
 }
 
+/** Proposals older than this are expired before approval (FR-053/055). */
+export const PROPOSAL_TTL_HOURS = 48;
+
+export type AdjustmentSnapshot = {
+  plannedWeeklyKm: number;
+  proposedWeeklyKm: number;
+  proposedWorkouts: Array<{
+    type: string;
+    proposedType: string;
+    proposedDistanceKm?: number;
+  }>;
+  constraints: AdjustmentConstraints;
+};
+
 export type SerializedProposal = {
   id: string;
   goalId: string;
@@ -343,9 +358,16 @@ export type SerializedProposal = {
   contextVersion: string;
   promptVersion: string;
   model: string;
+  validationErrors: string[];
+  expiresAt: string | null;
   generatedAt: string | null;
   decidedAt: string | null;
   createdAt: string | null;
+  revalidation?: {
+    ok: boolean;
+    errors: string[];
+    safetyChecks: SafetyCheck[];
+  };
 };
 
 type ProposalLike = {
@@ -362,18 +384,28 @@ type ProposalLike = {
   contextVersion: string;
   promptVersion: string;
   model: string;
+  validationErrors?: string[];
+  expiresAt?: Date | null;
   generatedAt?: Date | null;
   decidedAt?: Date | null;
   createdAt?: Date | null;
+  adjustmentSnapshot?: AdjustmentSnapshot | null;
 };
 
-export function serializeProposal(proposal: ProposalLike): SerializedProposal {
+export function isPendingProposalStatus(status: string): boolean {
+  return status === "pending_approval" || status === "proposed";
+}
+
+export function serializeProposal(
+  proposal: ProposalLike,
+  extras?: Partial<Pick<SerializedProposal, "revalidation">>
+): SerializedProposal {
   return {
     id: String(proposal._id),
     goalId: String(proposal.goalId),
     goalTitle: proposal.goalTitle,
     proposalType: proposal.proposalType,
-    status: proposal.status,
+    status: proposal.status === "proposed" ? "pending_approval" : proposal.status,
     summary: proposal.summary,
     rationale: proposal.rationale,
     changes: proposal.changes ?? [],
@@ -382,6 +414,10 @@ export function serializeProposal(proposal: ProposalLike): SerializedProposal {
     contextVersion: proposal.contextVersion,
     promptVersion: proposal.promptVersion,
     model: proposal.model,
+    validationErrors: proposal.validationErrors ?? [],
+    expiresAt: proposal.expiresAt
+      ? new Date(proposal.expiresAt).toISOString()
+      : null,
     generatedAt: proposal.generatedAt
       ? new Date(proposal.generatedAt).toISOString()
       : null,
@@ -391,6 +427,50 @@ export function serializeProposal(proposal: ProposalLike): SerializedProposal {
     createdAt: proposal.createdAt
       ? new Date(proposal.createdAt).toISOString()
       : null,
+    ...extras,
+  };
+}
+
+/**
+ * Re-run deterministic safety checks against current recovery/load (FR-055).
+ */
+export function revalidateProposalAgainstConstraints(input: {
+  snapshot: AdjustmentSnapshot;
+  currentConstraints: AdjustmentConstraints;
+}): { ok: boolean; errors: string[]; safetyChecks: SafetyCheck[] } {
+  const safetyChecks = validateAdjustment({
+    plannedWeeklyKm: input.snapshot.plannedWeeklyKm,
+    proposedWeeklyKm: input.snapshot.proposedWeeklyKm,
+    proposedWorkouts: input.snapshot.proposedWorkouts,
+    constraints: input.currentConstraints,
+  });
+  const failures = safetyChecks.filter((check) => check.status === "fail");
+  const errors = failures.map(
+    (check) => `${check.label}${check.detail ? ` (${check.detail})` : ""}`
+  );
+
+  const recoveryWorsened =
+    input.currentConstraints.recoveryStatus === "easier_session" &&
+    input.snapshot.constraints.recoveryStatus !== "easier_session";
+  if (recoveryWorsened) {
+    errors.push(
+      "Recovery worsened to easier_session since the proposal was created."
+    );
+  }
+
+  const formWorsened =
+    input.currentConstraints.formScore != null &&
+    input.currentConstraints.formScore < -12 &&
+    (input.snapshot.constraints.formScore == null ||
+      input.snapshot.constraints.formScore >= -12);
+  if (formWorsened) {
+    errors.push("Form became deeply negative since the proposal was created.");
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    safetyChecks,
   };
 }
 
@@ -464,7 +544,13 @@ export async function createPlanProposal(input: {
 
   const context = await buildAIContext({
     intent: "race_readiness",
-    tools: ["get_training_plan", "get_recovery_status", "get_training_load"],
+    tools: [
+      "get_training_plan",
+      "get_recovery_status",
+      "get_training_load",
+      "get_coach_recommendation",
+      "get_training_decision",
+    ],
   });
 
   let narrative = deterministicNarrative(adjustment, language);
@@ -540,11 +626,12 @@ export async function createPlanProposal(input: {
     .map((evidence) => evidence.id)
     .slice(0, 8);
 
+  const expiresAt = new Date(now.getTime() + PROPOSAL_TTL_HOURS * 3600_000);
   const created = await AIPlanProposal.create({
     goalId: item.goal._id,
     goalTitle: item.goal.title,
     proposalType: "adjust_next_week",
-    status: "proposed",
+    status: "pending_approval",
     summary: narrative.summary,
     rationale: narrative.rationale,
     changes: adjustment.changes,
@@ -553,6 +640,18 @@ export async function createPlanProposal(input: {
     contextVersion: context.contextVersion,
     promptVersion: PLAN_PROPOSAL_PROMPT.promptVersion,
     model,
+    adjustmentSnapshot: {
+      plannedWeeklyKm: adjustment.plannedWeeklyKm,
+      proposedWeeklyKm: adjustment.proposedWeeklyKm,
+      proposedWorkouts: adjustment.proposedWorkouts.map((workout) => ({
+        type: workout.type,
+        proposedType: workout.proposedType,
+        proposedDistanceKm: workout.proposedDistanceKm,
+      })),
+      constraints: adjustment.constraints,
+    },
+    validationErrors: [],
+    expiresAt,
     generatedAt: now,
   });
 
@@ -563,14 +662,37 @@ function AIErrorNotFound(message: string, status = 404) {
   return new AIError("AI_INVALID_RESPONSE", message, { status });
 }
 
+export async function expireStaleProposals(now = new Date()) {
+  await connectMongo();
+  await AIPlanProposal.updateMany(
+    {
+      status: { $in: ["pending_approval", "proposed"] },
+      expiresAt: { $lte: now },
+    },
+    {
+      $set: {
+        status: "expired",
+        validationErrors: ["Proposal expired before approval."],
+      },
+    }
+  );
+}
+
 export async function listPlanProposals(filter?: {
   goalId?: string;
-  status?: "proposed" | "approved" | "rejected";
+  status?: string;
 }) {
   await connectMongo();
+  await expireStaleProposals();
   const query: Record<string, unknown> = {};
   if (filter?.goalId) query.goalId = filter.goalId;
-  if (filter?.status) query.status = filter.status;
+  if (filter?.status) {
+    if (filter.status === "pending_approval") {
+      query.status = { $in: ["pending_approval", "proposed"] };
+    } else {
+      query.status = filter.status;
+    }
+  }
   const proposals = await AIPlanProposal.find(query)
     .sort({ createdAt: -1 })
     .limit(50)
@@ -583,15 +705,119 @@ export async function decidePlanProposal(
   decision: "approved" | "rejected"
 ) {
   await connectMongo();
+  await expireStaleProposals();
   const proposal = await AIPlanProposal.findById(id).lean();
   if (!proposal) return null;
-  if (proposal.status !== "proposed") {
+
+  if (!isPendingProposalStatus(proposal.status)) {
     return serializeProposal(proposal as ProposalLike);
   }
+
+  if (
+    proposal.expiresAt &&
+    new Date(proposal.expiresAt).getTime() <= Date.now()
+  ) {
+    const expired = await AIPlanProposal.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          status: "expired",
+          validationErrors: ["Proposal expired before approval."],
+        },
+      },
+      { new: true }
+    ).lean();
+    return expired ? serializeProposal(expired as ProposalLike) : null;
+  }
+
+  if (decision === "rejected") {
+    const updated = await AIPlanProposal.findByIdAndUpdate(
+      id,
+      { $set: { status: "rejected", decidedAt: new Date() } },
+      { new: true }
+    ).lean();
+    return updated ? serializeProposal(updated as ProposalLike) : null;
+  }
+
+  // FR-055: revalidate against current recovery/load before approval.
+  const snapshot = proposal.adjustmentSnapshot as AdjustmentSnapshot | undefined;
+  if (!snapshot) {
+    const expired = await AIPlanProposal.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          status: "expired",
+          validationErrors: [
+            "Proposal is missing an adjustment snapshot and cannot be revalidated.",
+          ],
+        },
+      },
+      { new: true }
+    ).lean();
+    return expired
+      ? serializeProposal(expired as ProposalLike, {
+          revalidation: {
+            ok: false,
+            errors: [
+              "Proposal is missing an adjustment snapshot and cannot be revalidated.",
+            ],
+            safetyChecks: [],
+          },
+        })
+      : null;
+  }
+
+  const [recovery, load, items] = await Promise.all([
+    getRecoveryOverview(),
+    getTrainingLoad({ days: 28 }),
+    getGoalProgress(),
+  ]);
+  const item = items.find(
+    (row) => String(row.goal._id) === String(proposal.goalId)
+  );
+  const plan = item?.progress.plan;
+  const missedSessions = plan
+    ? await missedSessionsFor(plan as { weeks: PlanWeek[] })
+    : snapshot.constraints.missedSessions;
+
+  const currentConstraints: AdjustmentConstraints = {
+    recoveryStatus: recovery.status,
+    formScore: load.available ? load.impulseResponse.formScore : null,
+    missedSessions,
+  };
+  const revalidation = revalidateProposalAgainstConstraints({
+    snapshot,
+    currentConstraints,
+  });
+
+  if (!revalidation.ok) {
+    await AIPlanProposal.findByIdAndUpdate(id, {
+      $set: {
+        status: "expired",
+        validationErrors: revalidation.errors,
+        safetyChecks: revalidation.safetyChecks,
+      },
+    });
+    throw new AIError(
+      "AI_INVALID_RESPONSE",
+      `Proposal failed revalidation and was expired: ${revalidation.errors.join("; ")}`,
+      { status: 409 }
+    );
+  }
+
   const updated = await AIPlanProposal.findByIdAndUpdate(
     id,
-    { $set: { status: decision, decidedAt: new Date() } },
+    {
+      $set: {
+        status: "approved",
+        decidedAt: new Date(),
+        safetyChecks: revalidation.safetyChecks,
+        validationErrors: [],
+      },
+    },
     { new: true }
   ).lean();
-  return updated ? serializeProposal(updated as ProposalLike) : null;
+  return updated
+    ? serializeProposal(updated as ProposalLike, { revalidation })
+    : null;
 }

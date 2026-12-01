@@ -1,6 +1,7 @@
 import { connectMongo } from "@/lib/database/mongoose";
 import { paceFromDistanceDuration } from "@/lib/utils/units";
 import { Activity } from "@/models";
+import { CALCULATION_VERSIONS } from "@/modules/calculation-engine/versions";
 import { getOrCreateHrZones } from "@/modules/settings/service";
 
 type BandKey = "z1" | "z2" | "z3" | "z4" | "z5" | "unclassified";
@@ -35,6 +36,33 @@ function periodStart(days: number) {
  * Documented limited method — not sample-level efficiency.
  */
 export async function getAerobicEfficiency(params?: {
+  days?: number;
+  compareDays?: number;
+}) {
+  const days = Math.min(90, Math.max(14, params?.days ?? 28));
+  const compareDays = Math.min(90, Math.max(14, params?.compareDays ?? days));
+  const { getOrComputeDerived } = await import(
+    "@/modules/calculation-engine/derived-cache"
+  );
+  const cached = await getOrComputeDerived({
+    metricId: "aerobic_efficiency",
+    periodKey: `efficiency:${days}d:${compareDays}d`,
+    version: CALCULATION_VERSIONS.aerobic_efficiency,
+    compute: async () => {
+      const value = await computeAerobicEfficiency(params);
+      const dataSufficiency =
+        value.status === "ready"
+          ? ("sufficient" as const)
+          : value.status === "limited"
+            ? ("limited" as const)
+            : ("insufficient" as const);
+      return { value, dataSufficiency };
+    },
+  });
+  return cached.value;
+}
+
+async function computeAerobicEfficiency(params?: {
   days?: number;
   compareDays?: number;
 }) {
@@ -163,7 +191,7 @@ export async function getAerobicEfficiency(params?: {
   return {
     available: status !== "insufficient_data",
     status,
-    calculationVersion: "1.0.0",
+    calculationVersion: CALCULATION_VERSIONS.aerobic_efficiency,
     method: "activity_avg_hr_band_median_pace",
     sourceLabel:
       "Whole-activity average HR and pace binned into your configured STRIDE HR zones",

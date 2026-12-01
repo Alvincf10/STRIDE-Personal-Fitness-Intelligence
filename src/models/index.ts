@@ -18,3 +18,6 @@ export { AIMessage } from "./AIMessage";
 export { AIAnalysisReport } from "./AIAnalysisReport";
 export { AIUsageLog } from "./AIUsageLog";
 export { AIPlanProposal } from "./AIPlanProposal";
+export { ReportSnapshot } from "./ReportSnapshot";
+export { DerivedMetricCache } from "./DerivedMetricCache";
+export { TrainingDecisionModel } from "./TrainingDecision";

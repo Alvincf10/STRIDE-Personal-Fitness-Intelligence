@@ -3,6 +3,17 @@ import { metersToKm } from "@/lib/utils/units";
 import { Activity, AIPlanProposal, FitnessGoal } from "@/models";
 import { getAerobicDecoupling } from "@/modules/aerobic-decoupling/service";
 import {
+  comparableRunsFactorStatus,
+  consistencyFactorStatus,
+  coverageFactorStatus,
+  decouplingFactorStatus,
+  formFactorStatus,
+  RACE_CONFIDENCE_CRITERIA,
+  rangePadForConfidence,
+  resolveRaceConfidence,
+  volumeFactorStatus,
+} from "@/modules/race-goals/confidence";
+import {
   buildRacePlan,
   type PlanWorkout,
   type RacePlan,
@@ -273,7 +284,11 @@ export async function getGoalProgress() {
       target && best?.distanceMeters
         ? Math.min(1, best.distanceMeters / target)
         : 0;
-    const evidenceEnough = Boolean(target && candidates.length >= 1 && coverage >= 0.5);
+    const evidenceEnough = Boolean(
+      target &&
+        candidates.length >= 1 &&
+        coverage >= RACE_CONFIDENCE_CRITERIA.minCoverageForEstimate
+    );
 
     let estimateSeconds: number | undefined;
     let method: string | undefined;
@@ -298,8 +313,7 @@ export async function getGoalProgress() {
       {
         id: "coverage",
         label: "Distance coverage",
-        status:
-          coverage >= 0.9 ? "ok" : coverage >= 0.5 ? "weak" : "missing",
+        status: coverageFactorStatus(coverage, Boolean(target)),
         value: target
           ? `${Math.round(coverage * 100)}% of target`
           : "No target distance",
@@ -307,38 +321,25 @@ export async function getGoalProgress() {
       {
         id: "evidence_runs",
         label: "Comparable efforts",
-        status:
-          candidates.length >= 3
-            ? "ok"
-            : candidates.length >= 1
-              ? "weak"
-              : "missing",
+        status: comparableRunsFactorStatus(candidates.length),
         value: `${candidates.length} run(s) ≥ 50% target`,
       },
       {
         id: "recent_volume",
         label: "28-day volume",
-        status:
-          volume28dKm >= 20 ? "ok" : volume28dKm >= 8 ? "weak" : "missing",
+        status: volumeFactorStatus(volume28dKm),
         value: `${volume28dKm.toFixed(1)} km`,
       },
       {
         id: "consistency",
         label: "28-day run days",
-        status: runDays28 >= 8 ? "ok" : runDays28 >= 3 ? "weak" : "missing",
+        status: consistencyFactorStatus(runDays28),
         value: `${runDays28} days`,
       },
       {
         id: "training_form",
         label: "Training form",
-        status:
-          formScore == null
-            ? "missing"
-            : formScore >= -8
-              ? "ok"
-              : formScore >= -15
-                ? "weak"
-                : "missing",
+        status: formFactorStatus(formScore),
         value:
           formScore == null
             ? "No STRIDE load yet"
@@ -347,14 +348,7 @@ export async function getGoalProgress() {
       {
         id: "decoupling",
         label: "Recent aerobic decoupling",
-        status:
-          latestDecoupling?.decouplingPercent == null
-            ? "missing"
-            : latestDecoupling.decouplingPercent <= 5
-              ? "ok"
-              : latestDecoupling.decouplingPercent <= 10
-                ? "weak"
-                : "missing",
+        status: decouplingFactorStatus(latestDecoupling?.decouplingPercent),
         value:
           latestDecoupling?.decouplingPercent == null
             ? "No eligible sample session"
@@ -364,28 +358,18 @@ export async function getGoalProgress() {
 
     const okCount = factors.filter((f) => f.status === "ok").length;
     const missingCount = factors.filter((f) => f.status === "missing").length;
-    let confidence: "high" | "medium" | "low" | "insufficient" = "insufficient";
-    if (!evidenceEnough || missingCount >= 4) {
-      confidence = "insufficient";
-    } else if (okCount >= 4 && coverage >= 0.9) {
-      confidence = "high";
-    } else if (okCount >= 3 || coverage >= 0.75) {
-      confidence = "medium";
-    } else {
-      confidence = "low";
-    }
+    const confidence = resolveRaceConfidence({
+      evidenceEnough,
+      okCount,
+      missingCount,
+      coverage,
+    });
 
-    // Fatigue / high decoupling widens the estimate band.
-    const fatiguePad =
-      (formScore != null && formScore < -12 ? 0.03 : 0) +
-      (latestDecoupling?.decouplingPercent != null &&
-      latestDecoupling.decouplingPercent > 8
-        ? 0.02
-        : 0);
-
-    const rangePad =
-      (confidence === "high" ? 0.04 : confidence === "medium" ? 0.06 : 0.1) +
-      fatiguePad;
+    const rangePad = rangePadForConfidence(
+      confidence,
+      formScore,
+      latestDecoupling?.decouplingPercent
+    );
 
     let plan: RacePlan | null = null;
     if (goal.targetDate) {

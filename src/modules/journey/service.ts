@@ -59,12 +59,22 @@ export async function evaluateAchievements() {
     .lean();
 
   let total = 0;
+  let validRunIndex = 0;
   const daySet = new Set<string>();
   const unlocked = [];
 
   for (let i = 0; i < runs.length; i++) {
     const run = runs[i];
-    total += run.distanceMeters ?? 0;
+    const distanceMeters =
+      typeof run.distanceMeters === "number" &&
+      Number.isFinite(run.distanceMeters) &&
+      run.distanceMeters > 0
+        ? run.distanceMeters
+        : null;
+    // FR-064: achievements require valid source data — skip invalid distances.
+    if (distanceMeters == null) continue;
+
+    total += distanceMeters;
     daySet.add(new Date(run.startedAt).toISOString().slice(0, 10));
     for (const def of ACHIEVEMENTS) {
       const existing = await UserAchievement.findOne({
@@ -73,9 +83,9 @@ export async function evaluateAchievements() {
       if (existing) continue;
       if (
         def.test({
-          distanceMeters: run.distanceMeters ?? 0,
+          distanceMeters,
           totalMeters: total,
-          runIndex: i,
+          runIndex: validRunIndex,
           uniqueDays: daySet.size,
         })
       ) {
@@ -86,14 +96,16 @@ export async function evaluateAchievements() {
           unlockedAt: run.startedAt,
           sourceActivityId: run._id,
           evidence: {
-            distanceMeters: run.distanceMeters,
+            distanceMeters,
             totalDistanceMeters: total,
             uniqueDays: daySet.size,
+            validDistance: true,
           },
         });
         unlocked.push(created.toObject());
       }
     }
+    validRunIndex += 1;
   }
 
   return unlocked;

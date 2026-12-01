@@ -1,9 +1,11 @@
 import { connectMongo } from "@/lib/database/mongoose";
 import { Activity } from "@/models";
+import { CALCULATION_VERSIONS } from "@/modules/calculation-engine/versions";
 import {
   extractGarminZoneSeconds,
   type ZoneSeconds,
 } from "@/modules/hr-zones/service";
+import { assessImpulseHistory } from "@/modules/training-load/history";
 
 /** Edwards-style zone weights (minutes × weight). Documented STRIDE method. */
 export const ZONE_WEIGHTS = {
@@ -14,7 +16,7 @@ export const ZONE_WEIGHTS = {
   z5: 5,
 } as const;
 
-export const CALCULATION_VERSION = "1.0.0";
+export const CALCULATION_VERSION = CALCULATION_VERSIONS.estimated_load;
 export const METHOD = "edwards_zone_weighted_minutes";
 
 /** Configurable rapid-change threshold (fraction). */
@@ -243,6 +245,29 @@ function activityContribution(a: ActivityLean): {
 }
 
 export async function getTrainingLoad(params?: { days?: number }) {
+  const windowDays = Math.min(90, Math.max(28, params?.days ?? 42));
+  const { getOrComputeDerived } = await import(
+    "@/modules/calculation-engine/derived-cache"
+  );
+  const cached = await getOrComputeDerived({
+    metricId: "estimated_load",
+    periodKey: `load:${windowDays}d`,
+    version: CALCULATION_VERSIONS.estimated_load,
+    compute: async () => {
+      const value = await computeTrainingLoad(params);
+      const dataSufficiency =
+        value.status === "ready"
+          ? ("sufficient" as const)
+          : value.status === "limited"
+            ? ("limited" as const)
+            : ("insufficient" as const);
+      return { value, dataSufficiency, unit: "edwards_load" };
+    },
+  });
+  return cached.value;
+}
+
+async function computeTrainingLoad(params?: { days?: number }) {
   await connectMongo();
   const windowDays = Math.min(90, Math.max(28, params?.days ?? 42));
   // Need CTL warm-up beyond the display window.
@@ -425,19 +450,25 @@ export async function getTrainingLoad(params?: { days?: number }) {
       r.garmin.garminTrainingLoad != null
   ).length;
 
+  const daysWithLoad = ordered.filter((d) => d.strideEstimatedLoad != null).length;
+  const historySufficiency = assessImpulseHistory(daysWithLoad);
+
   const status =
-    withZoneLoad.length >= 3
+    withZoneLoad.length >= 3 && historySufficiency.form === "sufficient"
       ? ("ready" as const)
       : withZoneLoad.length > 0
         ? ("limited" as const)
-        : activityRows.length > 0
-          ? ("insufficient_data" as const)
-          : ("insufficient_data" as const);
+        : ("insufficient_data" as const);
 
   const acuteChronicRatio =
     ctl[lastIdx] > 0
       ? Number((atl[lastIdx] / ctl[lastIdx]).toFixed(2))
       : null;
+
+  const formNoteParts = [
+    "Form = chronic − acute (Banister-style EWMA). Descriptive fitness/fatigue proxy only.",
+    historySufficiency.explanation,
+  ];
 
   return {
     available: withZoneLoad.length > 0,
@@ -452,13 +483,19 @@ export async function getTrainingLoad(params?: { days?: number }) {
       "Acute:chronic ratio is descriptive only — not an injury predictor.",
       "Days with no stored activities show zero volume; sync gaps can look like rest days.",
       "Non-running sports are counted in activity inventory but excluded from running load.",
-    ],
+      historySufficiency.form === "insufficient"
+        ? historySufficiency.explanation
+        : null,
+    ].filter(Boolean) as string[],
     windowDays,
     historyDays,
     thresholds: {
       rapidChangeFraction: RAPID_CHANGE_THRESHOLD,
       atlTauDays: ATL_TAU_DAYS,
       ctlTauDays: CTL_TAU_DAYS,
+      minDaysWithLoadForAtl: historySufficiency.minDaysForAtl,
+      minDaysWithLoadForCtl: historySufficiency.minDaysForCtl,
+      minDaysWithLoadForForm: historySufficiency.minDaysForForm,
     },
     volume: {
       last7Days: {
@@ -480,7 +517,8 @@ export async function getTrainingLoad(params?: { days?: number }) {
       chronicLoad: ctl[lastIdx],
       formScore: formSeries[lastIdx],
       acuteChronicRatio,
-      note: "Form = chronic − acute (Banister-style EWMA). Descriptive fitness/fatigue proxy only.",
+      historySufficiency,
+      note: formNoteParts.join(" "),
     },
     historicalRange: historical,
     rapidChange: {
@@ -497,6 +535,7 @@ export async function getTrainingLoad(params?: { days?: number }) {
       withStrideLoad: withZoneLoad.length,
       withoutStrideLoad: withoutZoneLoad.length,
       withGarminTeOrLoad: garminTeCount,
+      daysWithLoad,
     },
     daily: display,
     recentActivities: activityRows.slice(-20).reverse(),
@@ -504,7 +543,9 @@ export async function getTrainingLoad(params?: { days?: number }) {
       status === "insufficient_data"
         ? "Need running activities with Garmin hrTimeInZone_* before STRIDE Estimated Load can be shown."
         : status === "limited"
-          ? "Some zone-weighted loads exist, but history is thin — trends stay low-confidence."
+          ? historySufficiency.form === "insufficient"
+            ? historySufficiency.explanation
+            : "Some zone-weighted loads exist, but history is thin — trends stay low-confidence."
           : "Daily STRIDE Estimated Load with Banister-style acute/chronic EWMA from your own zone summaries.",
     evaluatedAt: new Date().toISOString(),
   };
