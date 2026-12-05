@@ -84,6 +84,25 @@ type TrainingDecisionView = {
   dataSufficiency: { status: string; missingInputs: string[] };
 };
 
+type DecisionHistoryItem = {
+  id: string;
+  decisionDate: string;
+  recommendation: string;
+  status: string;
+  summary: string;
+  title?: string;
+  reasons: Array<{ code: string; message: string; severity: string }>;
+  ruleVersion: string;
+  generatedAt: string;
+  invalidatedAt: string | null;
+  isLatest: boolean;
+  userOutcome?: {
+    status?: string;
+    notedAt?: string;
+    note?: string;
+  } | null;
+};
+
 const EVIDENCE_LABELS: Record<string, string> = {
   recoveryStatus: "Recovery status",
   currentWeekKm: "This week",
@@ -145,12 +164,96 @@ function workoutLabel(type: string) {
   return type.replaceAll("_", " ");
 }
 
+function outcomeLabel(status?: string) {
+  switch (status) {
+    case "followed":
+      return "Followed";
+    case "modified":
+      return "Modified";
+    case "skipped":
+      return "Skipped";
+    case "not_applicable":
+      return "N/A";
+    default:
+      return null;
+  }
+}
+
 export default function CoachPage() {
   const [data, setData] = useState<CalendarResponse | null>(null);
   const [decision, setDecision] = useState<TrainingDecisionView | null>(null);
+  const [history, setHistory] = useState<DecisionHistoryItem[] | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [outcomeSaving, setOutcomeSaving] = useState(false);
+  const [selectedOutcome, setSelectedOutcome] = useState<
+    "followed" | "modified" | "skipped" | "not_applicable" | null
+  >(null);
+  const [outcomeFeedback, setOutcomeFeedback] = useState<{
+    tone: "success" | "error" | "info";
+    message: string;
+  } | null>(null);
+
+  async function loadHistory(): Promise<boolean> {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const rows = await apiGet<DecisionHistoryItem[]>(
+        "/api/v1/training-decision/history?limit=20"
+      );
+      setHistory(rows);
+      return true;
+    } catch (err) {
+      setHistory(null);
+      setHistoryError(
+        err instanceof Error ? err.message : "Failed to load decision history"
+      );
+      return false;
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  async function saveOutcome(
+    status: "followed" | "modified" | "skipped" | "not_applicable"
+  ) {
+    if (outcomeSaving) return;
+    setSelectedOutcome(status);
+    setOutcomeFeedback(null);
+    setOutcomeSaving(true);
+    try {
+      await apiSend("/api/v1/training-decision/outcome", "POST", { status });
+      const historyOk = await loadHistory();
+      if (historyOk) {
+        setOutcomeFeedback({
+          tone: "success",
+          message: "Feedback saved.",
+        });
+      } else {
+        setOutcomeFeedback({
+          tone: "info",
+          message:
+            "Feedback saved, but decision history didn’t refresh. Try Reload history.",
+        });
+      }
+    } catch (err) {
+      setOutcomeFeedback({
+        tone: "error",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Couldn’t save feedback. Try again.",
+      });
+    } finally {
+      setOutcomeSaving(false);
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -171,6 +274,7 @@ export default function CoachPage() {
 
   useEffect(() => {
     void load();
+    void loadHistory();
   }, []);
 
   async function refreshRules() {
@@ -178,7 +282,7 @@ export default function CoachPage() {
     try {
       await apiSend("/api/v1/recommendations/evaluate", "POST");
       await apiSend("/api/v1/training-decision/recalculate", "POST", {});
-      await load();
+      await Promise.all([load(), loadHistory()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Evaluation failed");
     } finally {
@@ -328,6 +432,101 @@ export default function CoachPage() {
                   Blocked: {decision.blockedOptions.join(", ")}
                 </p>
               ) : null}
+              {decision?.status === "INSUFFICIENT_DATA" ? (
+                <div className="mt-4">
+                  <EmptyState
+                    title="Decision blocked by data quality"
+                    body="STRIDE will not pretend a session is valid. Fix blockers in Data Quality, then refresh."
+                  />
+                  <Link
+                    href="/data-quality"
+                    className="mt-3 inline-block text-sm text-[var(--accent)] underline-offset-2 hover:underline"
+                  >
+                    Open Data Quality
+                  </Link>
+                </div>
+              ) : (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <p className="w-full text-xs text-[var(--muted)]">
+                    How did today go? (optional feedback — does not change rules)
+                  </p>
+                  {(
+                    [
+                      ["followed", "Followed"],
+                      ["modified", "Modified"],
+                      ["skipped", "Skipped"],
+                      ["not_applicable", "N/A"],
+                    ] as const
+                  ).map(([status, label]) => (
+                    <Button
+                      key={status}
+                      variant={
+                        selectedOutcome === status ? "primary" : "ghost"
+                      }
+                      disabled={outcomeSaving || busy}
+                      aria-pressed={selectedOutcome === status}
+                      onClick={() => {
+                        void saveOutcome(status);
+                      }}
+                    >
+                      {outcomeSaving && selectedOutcome === status
+                        ? "Saving…"
+                        : label}
+                    </Button>
+                  ))}
+                  {outcomeFeedback ? (
+                    <p
+                      className={`w-full text-sm ${
+                        outcomeFeedback.tone === "success"
+                          ? "font-medium text-[var(--accent)]"
+                          : outcomeFeedback.tone === "error"
+                            ? "text-[var(--danger)]"
+                            : "text-[var(--muted)]"
+                      }`}
+                      role="status"
+                    >
+                      {outcomeFeedback.message}
+                      {outcomeFeedback.tone === "error" && selectedOutcome ? (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            className="font-semibold text-[var(--accent)] underline-offset-2 hover:underline"
+                            disabled={outcomeSaving}
+                            onClick={() => {
+                              void saveOutcome(selectedOutcome);
+                            }}
+                          >
+                            Retry
+                          </button>
+                        </>
+                      ) : null}
+                      {outcomeFeedback.tone === "info" ? (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            className="font-semibold text-[var(--accent)] underline-offset-2 hover:underline"
+                            disabled={historyLoading}
+                            onClick={() => {
+                              void loadHistory().then((ok) => {
+                                if (ok) {
+                                  setOutcomeFeedback({
+                                    tone: "success",
+                                    message: "Feedback saved.",
+                                  });
+                                }
+                              });
+                            }}
+                          >
+                            Reload history
+                          </button>
+                        </>
+                      ) : null}
+                    </p>
+                  ) : null}
+                </div>
+              )}
             </div>
           </Panel>
 
@@ -437,7 +636,142 @@ export default function CoachPage() {
               </ul>
             )}
           </Panel>
+
+          <Panel>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold">Decision history</h2>
+              <p className="text-xs text-[var(--muted)]">
+                Read-only archive · does not change today
+              </p>
+            </div>
+            {historyLoading ? (
+              <LoadingState label="Loading decision history…" />
+            ) : null}
+            {historyError ? <ErrorState message={historyError} /> : null}
+            {!historyLoading && !historyError && history?.length === 0 ? (
+              <div className="mt-3">
+                <EmptyState
+                  title="No decisions yet"
+                  body="Refresh Coach after sync so STRIDE can archive today’s call."
+                />
+              </div>
+            ) : null}
+            {!historyLoading && !historyError && history && history.length > 0 ? (
+              <ul className="mt-4 space-y-3">
+                {history.map((item) => {
+                  const open = expandedHistoryId === item.id;
+                  const outcome = outcomeLabel(item.userOutcome?.status);
+                  return (
+                    <li
+                      key={item.id}
+                      className="rounded-[1.1rem] border border-[var(--border)] px-4 py-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold">
+                            {item.decisionDate}
+                            {item.isLatest ? " · current" : ""}
+                          </p>
+                          <p className="mt-1 font-bold">
+                            {item.title ?? item.summary}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Badge
+                            tone={
+                              item.status === "READY"
+                                ? "accent"
+                                : item.status === "INSUFFICIENT_DATA"
+                                  ? "danger"
+                                  : "warning"
+                            }
+                          >
+                            {item.recommendation} · {item.status}
+                          </Badge>
+                          {outcome ? <Badge>{outcome}</Badge> : null}
+                        </div>
+                      </div>
+                      {item.reasons[0] ? (
+                        <p className="mt-2 text-sm text-[var(--muted)]">
+                          {item.reasons[0].message}
+                        </p>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="pressable mt-3 text-sm font-semibold text-[var(--accent)]"
+                        onClick={() =>
+                          setExpandedHistoryId(open ? null : item.id)
+                        }
+                      >
+                        {open ? "Hide detail" : "Show detail"}
+                      </button>
+                      {open ? (
+                        <div className="mt-3 space-y-2 text-sm text-[var(--muted)]">
+                          <p>{item.summary}</p>
+                          <p className="text-xs">
+                            Rule {item.ruleVersion} · generated{" "}
+                            {new Date(item.generatedAt).toLocaleString()}
+                            {item.invalidatedAt
+                              ? ` · archived ${new Date(item.invalidatedAt).toLocaleString()}`
+                              : null}
+                          </p>
+                          {item.reasons.length > 1 ? (
+                            <ul className="list-disc space-y-1 pl-5">
+                              {item.reasons.slice(1).map((r) => (
+                                <li key={`${item.id}-${r.code}`}>
+                                  {r.message}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                          {item.userOutcome?.note ? (
+                            <p>Note: {item.userOutcome.note}</p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </Panel>
         </div>
+      ) : null}
+
+      {!suggestion && !loading && !error ? (
+        <Panel>
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold">Decision history</h2>
+          </div>
+          {historyLoading ? (
+            <LoadingState label="Loading decision history…" />
+          ) : null}
+          {historyError ? <ErrorState message={historyError} /> : null}
+          {!historyLoading && !historyError && history?.length === 0 ? (
+            <EmptyState
+              title="No decisions yet"
+              body="Refresh Coach after sync so STRIDE can archive today’s call."
+            />
+          ) : null}
+          {!historyLoading && !historyError && history && history.length > 0 ? (
+            <ul className="mt-4 space-y-3">
+              {history.map((item) => (
+                <li
+                  key={item.id}
+                  className="rounded-[1.1rem] border border-[var(--border)] px-4 py-4"
+                >
+                  <p className="text-sm font-semibold">{item.decisionDate}</p>
+                  <p className="mt-1 font-bold">
+                    {item.title ?? item.summary}
+                  </p>
+                  <div className="mt-2">
+                    <Badge>{item.status}</Badge>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Panel>
       ) : null}
     </div>
   );

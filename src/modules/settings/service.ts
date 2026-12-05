@@ -1,5 +1,8 @@
 import { connectMongo } from "@/lib/database/mongoose";
 import { HrZoneSettings, UserSettings } from "@/models";
+import { validateZones } from "@/modules/settings/hr-zone-validation";
+
+export { validateZones } from "@/modules/settings/hr-zone-validation";
 
 const DEFAULT_ZONES = [
   { zone: 1, minBpm: 90, maxBpm: 113, label: "Zone 1" },
@@ -50,23 +53,6 @@ export async function updateSettings(
     setDefaultsOnInsert: true,
   }).lean();
   return settings;
-}
-
-export function validateZones(
-  zones: Array<{ zone: number; minBpm: number; maxBpm: number; label: string }>
-): string | null {
-  if (zones.length === 0) return "At least one zone is required";
-  const ordered = [...zones].sort((a, b) => a.zone - b.zone);
-  for (let i = 0; i < ordered.length; i++) {
-    const z = ordered[i];
-    if (z.minBpm >= z.maxBpm) {
-      return `Zone ${z.zone} boundaries must be ordered`;
-    }
-    if (i > 0 && z.minBpm <= ordered[i - 1].maxBpm) {
-      return "Zones must be non-overlapping";
-    }
-  }
-  return null;
 }
 
 export async function getOrCreateHrZones() {

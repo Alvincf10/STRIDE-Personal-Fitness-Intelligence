@@ -5,14 +5,20 @@ export const ROUTE_API_PREFETCH: Record<string, readonly string[]> = {
   "/home": [
     "/api/auth/me",
     "/api/v1/analytics/overview",
+    "/api/v1/analytics/weekly",
+    "/api/v1/settings",
     "/api/v1/sync/status",
-    "/api/v1/recommendations/today",
-    "/api/v1/coach/today",
+    "/api/v1/training-decision/today",
     "/api/v1/performance/training-load?days=28",
     "/api/v1/recovery/overview",
     "/api/v1/analytics/vo2max",
     "/api/v1/analytics/heart-rate",
     "/api/v1/data-quality/overview",
+  ],
+  "/coach": [
+    "/api/v1/coach/calendar?days=14",
+    "/api/v1/training-decision/today",
+    "/api/v1/training-decision/history?limit=20",
   ],
   "/activities": ["/api/v1/activities?type=running&limit=50"],
   "/performance": [
@@ -34,7 +40,6 @@ export const ROUTE_API_PREFETCH: Record<string, readonly string[]> = {
     "/api/v1/recovery/energy-timeline",
     "/api/v1/movement/overview?days=28",
   ],
-  "/coach": ["/api/v1/coach/calendar?days=14"],
   "/journey": [
     "/api/v1/journey/overview",
     "/api/v1/journey/wrapped",
@@ -50,6 +55,7 @@ export const ROUTE_API_PREFETCH: Record<string, readonly string[]> = {
   ],
   "/settings": [
     "/api/v1/settings",
+    "/api/v1/settings/hr-zones",
     "/api/v1/garmin/status",
     "/api/v1/sync/status",
   ],

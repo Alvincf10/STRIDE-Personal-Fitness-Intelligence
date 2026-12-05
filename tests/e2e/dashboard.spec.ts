@@ -56,8 +56,11 @@ test.describe("STRIDE dashboard", () => {
     await openNavLink(page, /^Coach$/);
     await expect(page).toHaveURL(/\/coach/);
     await expect(
-      page.getByRole("heading", { name: "Today's training suggestion" })
+      page.getByRole("heading", { name: "Today's training decision" })
     ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Decision history" })
+    ).toBeVisible({ timeout: 20_000 });
 
     await openSecondary(page, "AI Coach");
     await expect(page).toHaveURL(/\/ai-coach/);
@@ -71,16 +74,18 @@ test.describe("STRIDE dashboard", () => {
       page.getByRole("heading", { name: "Your week, explained" })
     ).toBeVisible();
 
-    await openNavLink(page, /^(My Journey|Journey)$/);
-    await expect(page).toHaveURL(/\/journey/);
-    await expect(
-      page.getByRole("heading", { name: "Progress you can feel" })
-    ).toBeVisible();
-
-    await openSecondary(page, "Performance");
+    // Performance is a primary tab on mobile; still in the desktop aside.
+    await openNavLink(page, /^(Performance|Perf)$/);
     await expect(page).toHaveURL(/\/performance/);
     await expect(
       page.getByRole("heading", { name: "Running DNA & progress" })
+    ).toBeVisible();
+
+    // Journey lives under More on mobile; desktop aside still lists it.
+    await openSecondary(page, "My Journey");
+    await expect(page).toHaveURL(/\/journey/);
+    await expect(
+      page.getByRole("heading", { name: "Progress you can feel" })
     ).toBeVisible();
 
     await openSecondary(page, "Recovery");

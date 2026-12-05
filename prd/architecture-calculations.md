@@ -69,9 +69,14 @@ Orchestration: `src/modules/training-decision/` (does **not** recompute load/rec
 - Contract: `TrainingDecision` (`types.ts`) — one primary recommendation + status
 - Conflict order: safety → data sufficiency → recovery/load (coach rules) → plan → preferences
 - Thresholds versioned in `thresholds.ts` (`DECISION_RULE_VERSION`)
-- Persist: `training_decisions` collection; invalidate with derived-metric scopes
-- API: `GET /api/v1/training-decision/today`, `GET .../[date]`, `POST .../recalculate`
-- AI: `get_training_decision` tool; must respect `allowedAlternatives` / `blockedOptions`
+- Persist: `training_decisions` — latest row has `invalidatedAt: null`; recompute archives prior rows
+- Invalidation: derived-metric scopes **and** goal create/update/delete
+- Outcome feedback (observational): `POST /api/v1/training-decision/outcome`
+- History: `GET /api/v1/training-decision/history`
+- Scenario registry: `training-decision/scenarios.ts` (TD-01…TD-14)
+- API: `GET /today`, `GET /[date]`, `POST /recalculate`
+- AI: `get_training_decision` + `validateAgainstTrainingDecision` on chat answers
+- Reliability audit: `prd/reliability-audit.md`
 
 ## AI Coach
 

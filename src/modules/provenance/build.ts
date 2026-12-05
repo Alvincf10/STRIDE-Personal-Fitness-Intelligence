@@ -16,6 +16,8 @@ export async function buildProvenanceSnapshot(input: {
   period: { start: string; end: string; label?: string };
   metrics: MetricSnapshotEntry[];
   now?: Date;
+  trainingDecision?: ProvenanceSnapshot["trainingDecision"];
+  extraMetricVersions?: Record<string, string>;
 }): Promise<ProvenanceSnapshot> {
   const quality = await getDataQualitySnapshot({ now: input.now });
   const compact = compactQualitySnapshot(quality);
@@ -25,7 +27,10 @@ export async function buildProvenanceSnapshot(input: {
     generatedAt: (input.now ?? new Date()).toISOString(),
     period: input.period,
     calculationEngineVersion: getCalculationEngineVersion(),
-    metricVersions: { ...CALCULATION_VERSIONS },
+    metricVersions: {
+      ...CALCULATION_VERSIONS,
+      ...(input.extraMetricVersions ?? {}),
+    },
     dataCoverage: {
       availableMetricKeys: quality.availableMetricKeys,
       featuresReady: compact.summary.featuresReady,
@@ -35,5 +40,6 @@ export async function buildProvenanceSnapshot(input: {
       healthStale: compact.sync.healthStale,
     },
     metrics: input.metrics,
+    trainingDecision: input.trainingDecision ?? null,
   };
 }

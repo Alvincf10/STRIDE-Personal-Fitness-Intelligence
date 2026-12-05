@@ -1,5 +1,11 @@
-const CACHE = "stride-shell-v1";
-const SHELL = ["/", "/home", "/manifest.webmanifest", "/stride-favicon.svg"];
+const CACHE = "stride-shell-v2";
+const SHELL = [
+  "/",
+  "/home",
+  "/manifest.webmanifest",
+  "/stride-favicon.svg",
+  "/apple-icon",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

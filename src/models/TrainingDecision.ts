@@ -34,13 +34,26 @@ const TrainingDecisionSchema = new Schema(
     calculationVersion: { type: String, required: true },
     generatedAt: { type: Date, required: true },
     invalidatedAt: { type: Date, default: null },
+    /** Observational user outcome — never auto-mutates rules. */
+    userOutcome: {
+      status: {
+        type: String,
+        enum: ["followed", "modified", "skipped", "not_applicable"],
+      },
+      notedAt: { type: Date },
+      note: { type: String },
+    },
   },
   { timestamps: false }
 );
 
+TrainingDecisionSchema.index({ userId: 1, decisionDate: 1, generatedAt: -1 });
 TrainingDecisionSchema.index(
   { userId: 1, decisionDate: 1 },
-  { unique: true }
+  {
+    unique: true,
+    partialFilterExpression: { invalidatedAt: null },
+  }
 );
 
 export type TrainingDecisionDocument = InferSchemaType<

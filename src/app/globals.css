@@ -127,3 +127,19 @@ body {
   text-transform: uppercase;
   color: var(--muted);
 }
+
+/* Horizontal metric row — touch scroll without page sideways drift */
+.metric-carousel {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+}
+
+.metric-carousel > * {
+  scroll-snap-align: start;
+}
+
+.metric-carousel::-webkit-scrollbar {
+  display: none;
+}

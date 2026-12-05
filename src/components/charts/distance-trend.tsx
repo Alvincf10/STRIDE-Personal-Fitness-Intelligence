@@ -12,9 +12,12 @@ import {
 export function DistanceTrendChart({
   data,
   unit = "km",
+  heightClass = "h-56",
 }: {
   data: Array<{ weekStart: string; distanceMeters: number }>;
   unit?: "km" | "mi";
+  /** Tailwind height utility — keep charts readable without dominating Home. */
+  heightClass?: string;
 }) {
   const chartData = data.map((d) => ({
     week: d.weekStart.slice(5),
@@ -29,7 +32,7 @@ export function DistanceTrendChart({
   }
 
   return (
-    <div className="h-56 w-full">
+    <div className={`${heightClass} w-full`}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={chartData}>
           <defs>

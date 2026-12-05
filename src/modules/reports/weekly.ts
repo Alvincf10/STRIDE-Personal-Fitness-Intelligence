@@ -6,6 +6,10 @@ import { getHrZoneIntelligence } from "@/modules/hr-zones/service";
 import { buildProvenanceSnapshot } from "@/modules/provenance/build";
 import type { ProvenanceSnapshot } from "@/modules/provenance/types";
 import { getDailySuggestion } from "@/modules/running-coach/daily-suggestion";
+import {
+  DECISION_RULE_VERSION,
+  getTrainingDecision,
+} from "@/modules/training-decision";
 import { getTrainingLoad } from "@/modules/training-load/service";
 
 function periodKey(start: Date, end: Date) {
@@ -54,6 +58,13 @@ export type WeeklyReportPayload = {
     description: string;
     ruleId: string;
   };
+  trainingDecision?: {
+    recommendation: string;
+    status: string;
+    ruleVersion: string;
+    calculationVersion: string;
+    decisionDate: string;
+  } | null;
   shareText: string;
   provenance: ProvenanceSnapshot;
   persisted: boolean;
@@ -101,10 +112,11 @@ export async function getWeeklyReport(options?: {
     .sort({ date: 1 })
     .lean();
 
-  const [load, zones, coach] = await Promise.all([
+  const [load, zones, coach, decision] = await Promise.all([
     getTrainingLoad({ days: 28 }),
     getHrZoneIntelligence({ days: 7 }),
     getDailySuggestion(),
+    getTrainingDecision(),
   ]);
 
   const distanceKm = metersToKm(
@@ -119,12 +131,27 @@ export async function getWeeklyReport(options?: {
     load.impulseResponse.historySufficiency?.form ??
     (load.available ? "sufficient" : "insufficient");
 
+  const decisionRef = decision
+    ? {
+        recommendation: decision.recommendation,
+        status: decision.status,
+        ruleVersion: decision.ruleVersion,
+        calculationVersion: decision.calculationVersion,
+        decisionDate: decision.decisionDate,
+        generatedAt: decision.generatedAt,
+      }
+    : null;
+
   const provenance = await buildProvenanceSnapshot({
     period: {
       start: start.toISOString(),
       end: end.toISOString(),
       label: "Last 7 days",
     },
+    extraMetricVersions: {
+      training_decision: decision?.ruleVersion ?? DECISION_RULE_VERSION,
+    },
+    trainingDecision: decisionRef,
     metrics: [
       {
         metricId: "estimated_load",
@@ -151,6 +178,12 @@ export async function getWeeklyReport(options?: {
         value: Number(distanceKm.toFixed(2)),
         unit: "km",
         calculationVersion: "1.0.0",
+      },
+      {
+        metricId: "training_decision",
+        value: decision?.recommendation ?? null,
+        calculationVersion: decision?.ruleVersion ?? DECISION_RULE_VERSION,
+        dataSufficiency: decision?.dataSufficiency.status,
       },
     ],
   });
@@ -204,6 +237,15 @@ export async function getWeeklyReport(options?: {
       description: coach.description,
       ruleId: coach.ruleId,
     },
+    trainingDecision: decisionRef
+      ? {
+          recommendation: decisionRef.recommendation,
+          status: decisionRef.status,
+          ruleVersion: decisionRef.ruleVersion,
+          calculationVersion: decisionRef.calculationVersion,
+          decisionDate: decisionRef.decisionDate,
+        }
+      : null,
     shareText: [
       `STRIDE weekly · ${distanceKm.toFixed(1)} km · ${runs.length} runs`,
       zones.zone2 ? `Zone 2 ${zones.zone2.percent}%` : null,

@@ -14,6 +14,7 @@ import {
 } from "@/components/shared/ui";
 import { apiGet, apiSend } from "@/lib/client/api";
 import { AISettingsPanel } from "@/components/settings/ai-settings-panel";
+import { HrZonesEditor } from "@/components/settings/hr-zones-editor";
 
 type Settings = {
   timezone: string;
@@ -179,7 +180,7 @@ export default function SettingsPage() {
       <PageHeader
         eyebrow="Profile & Settings"
         title="Make it yours"
-        description="Garmin connection, timezone, units, and sync controls."
+        description="Garmin connection, HR zones, timezone, units, and sync controls."
       />
       {loading ? <LoadingState /> : null}
       {error ? <ErrorState message={error} /> : null}
@@ -329,6 +330,8 @@ export default function SettingsPage() {
               <Button type="submit">Save preferences</Button>
             </form>
           </Panel>
+
+          <HrZonesEditor />
         </div>
       ) : null}
     </div>

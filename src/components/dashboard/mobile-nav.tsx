@@ -9,19 +9,20 @@ import { prefetchRouteApis } from "@/lib/client/nav-prefetch";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/shared/ui";
 
+/** FR-MOB-008 — five primary tabs on mobile. */
 const PRIMARY = [
   { href: "/home", label: "Home", short: "Home" },
-  { href: "/activities", label: "My Activities", short: "Runs" },
+  { href: "/activities", label: "Activities", short: "Runs" },
+  { href: "/performance", label: "Performance", short: "Perf" },
   { href: "/coach", label: "Coach", short: "Coach" },
-  { href: "/journey", label: "My Journey", short: "Journey" },
 ] as const;
 
 const MORE = [
-  { href: "/performance", label: "Performance" },
   { href: "/recovery", label: "Recovery" },
   { href: "/ai-coach", label: "AI Coach" },
   { href: "/weekly-review", label: "Weekly Review" },
   { href: "/goals-races", label: "Goals & Races" },
+  { href: "/journey", label: "My Journey" },
   { href: "/data-quality", label: "Data Quality" },
   { href: "/settings", label: "Settings & Garmin" },
 ] as const;
@@ -67,21 +68,23 @@ export function MobileNav() {
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/92 backdrop-blur-md md:hidden">
         <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <Link href="/home" aria-label="STRIDE home" className="min-h-11 min-w-11">
+          <Link
+            href="/home"
+            aria-label="STRIDE home"
+            className="inline-flex min-h-11 min-w-11 items-center"
+          >
             <BrandLogo variant="mark" className="h-9 w-9" />
           </Link>
           <p className="text-sm font-semibold tracking-tight text-[var(--text)]">
             STRIDE
           </p>
-          <button
-            type="button"
-            className="pressable min-h-11 min-w-11 rounded-[var(--radius-control)] border border-[var(--border)] text-xs font-semibold text-[var(--muted)]"
-            onClick={() => setMoreOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
+          <Link
+            href="/settings"
+            className="pressable inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 text-[11px] font-semibold text-[var(--muted)]"
+            aria-label="Settings and Garmin"
           >
-            More
-          </button>
+            Settings
+          </Link>
         </div>
       </header>
 
@@ -105,6 +108,7 @@ export function MobileNav() {
                     ? "bg-[var(--accent)] text-[#07140F]"
                     : "text-[var(--muted)]"
                 )}
+                aria-current={active ? "page" : undefined}
               >
                 <span>{item.short}</span>
               </Link>
@@ -146,7 +150,7 @@ export function MobileNav() {
               More
             </h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Performance, recovery, AI coach, goals, and Garmin settings.
+              Recovery, AI Coach, goals, journey, and Garmin settings.
             </p>
             <ul className="mt-4 space-y-2">
               {MORE.map((item) => {

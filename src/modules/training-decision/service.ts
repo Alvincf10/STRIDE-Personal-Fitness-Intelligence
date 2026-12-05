@@ -331,11 +331,16 @@ export async function computeTrainingDecision(
     evidence,
   });
 
-  await TrainingDecisionModel.findOneAndUpdate(
-    { userId: decision.userId, decisionDate: decision.decisionDate },
-    { $set: toStored(decision) },
-    { upsert: true }
+  // Archive any current row for this day, then insert the new latest (FR-IR-009).
+  await TrainingDecisionModel.updateMany(
+    {
+      userId: decision.userId,
+      decisionDate: decision.decisionDate,
+      invalidatedAt: null,
+    },
+    { $set: { invalidatedAt: new Date() } }
   );
+  await TrainingDecisionModel.create(toStored(decision));
 
   return decision;
 }
@@ -373,12 +378,67 @@ export async function recalculateTrainingDecision(date?: string) {
   return computeTrainingDecision(startOfUtcDay(new Date(`${key}T00:00:00Z`)));
 }
 
-/** Adapter for legacy DailySuggestion consumers. */
-export async function decisionToDailySuggestionShape(
-  decision: TrainingDecision
-) {
-  const { getDailySuggestionFromDecision } = await import(
-    "./daily-suggestion-adapter"
-  );
-  return getDailySuggestionFromDecision(decision);
+export async function listTrainingDecisionHistory(options?: {
+  date?: string;
+  limit?: number;
+}) {
+  await connectMongo();
+  const filter: Record<string, unknown> = { userId: "owner" };
+  if (options?.date) filter.decisionDate = options.date;
+  const rows = await TrainingDecisionModel.find(filter)
+    .sort({ decisionDate: -1, generatedAt: -1 })
+    .limit(Math.min(100, Math.max(1, options?.limit ?? 30)))
+    .lean();
+  return rows.map((row) => ({
+    ...fromStored(row as unknown as Record<string, unknown>),
+    id: String(row._id),
+    invalidatedAt: row.invalidatedAt
+      ? new Date(row.invalidatedAt).toISOString()
+      : null,
+    userOutcome: row.userOutcome ?? null,
+    isLatest: row.invalidatedAt == null,
+  }));
+}
+
+export type DecisionOutcomeStatus =
+  | "followed"
+  | "modified"
+  | "skipped"
+  | "not_applicable";
+
+export async function recordDecisionOutcome(input: {
+  decisionId?: string;
+  date?: string;
+  status: DecisionOutcomeStatus;
+  note?: string;
+}) {
+  await connectMongo();
+  const filter = input.decisionId
+    ? { _id: input.decisionId, userId: "owner" }
+    : {
+        userId: "owner",
+        decisionDate: input.date ?? dayKey(new Date()),
+        invalidatedAt: null,
+      };
+  const updated = await TrainingDecisionModel.findOneAndUpdate(
+    filter,
+    {
+      $set: {
+        userOutcome: {
+          status: input.status,
+          notedAt: new Date(),
+          note: input.note?.slice(0, 280),
+        },
+      },
+    },
+    { new: true }
+  ).lean();
+  if (!updated) {
+    throw new Error("Decision not found for outcome feedback.");
+  }
+  return {
+    id: String(updated._id),
+    decisionDate: updated.decisionDate,
+    userOutcome: updated.userOutcome,
+  };
 }

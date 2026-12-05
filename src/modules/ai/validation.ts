@@ -269,6 +269,59 @@ export function validateWeeklyReview(
   return { ok: errors.length === 0, data, errors, warnings: [] };
 }
 
+const BLOCKED_INTENSITY =
+  /\b(tempo|interval|intervals|threshold|race pace|sesi keras|latihan tempo)\b/i;
+const CERTAIN_DESPITE_INSUFFICIENT =
+  /\b(pasti|definitely|certainly|harus tempo|do a tempo|jalankan interval)\b/i;
+
+/** FR-IR-007/008 — validate AI answer against Training Decision contract. */
+export function validateAgainstTrainingDecision(
+  answer: string,
+  context: AIContext
+): string[] {
+  const errors: string[] = [];
+  const decision = context.data?.get_training_decision as
+    | {
+        status?: string;
+        recommendation?: string;
+        blockedOptions?: string[];
+        allowedAlternatives?: string[];
+        dataSufficiency?: { status?: string };
+      }
+    | undefined;
+  if (!decision) return errors;
+
+  const blocked = new Set(
+    (decision.blockedOptions ?? []).map((o) => o.toUpperCase())
+  );
+  const lower = answer.toLowerCase();
+
+  if (
+    (blocked.has("TEMPO") || blocked.has("INTERVAL")) &&
+    BLOCKED_INTENSITY.test(answer) &&
+    !/\b(jangan|hindari|bukan|not|avoid|skip|blocked|diblokir)\b/i.test(lower)
+  ) {
+    errors.push(
+      "Decision contract: answer recommends a blocked intensity option (tempo/interval)."
+    );
+  }
+
+  if (
+    (decision.status === "INSUFFICIENT_DATA" ||
+      decision.dataSufficiency?.status === "INSUFFICIENT") &&
+    CERTAIN_DESPITE_INSUFFICIENT.test(answer) &&
+    !/\b(kurang|insufficient|tidak cukup|belum|limitation|keterbatasan)\b/i.test(
+      lower
+    )
+  ) {
+    errors.push(
+      "Decision contract: INSUFFICIENT_DATA cannot be stated as a certain training prescription."
+    );
+  }
+
+  return errors;
+}
+
 export function validateChatResponse(
   text: string,
   context: AIContext
@@ -293,6 +346,7 @@ export function validateChatResponse(
     context,
     requireEvidence: context.evidence.length > 0,
   });
+  errors.push(...validateAgainstTrainingDecision(data.answer, context));
   return { ok: errors.length === 0, data, errors, warnings: [] };
 }
 

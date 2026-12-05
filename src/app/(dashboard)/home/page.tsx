@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DistanceTrendChart } from "@/components/charts/distance-trend";
+import { MobileHome } from "@/components/home/mobile-home";
+import { WeeklyGoalPanel } from "@/components/home/weekly-goal-panel";
 import { RunCard } from "@/components/running/run-card";
 import {
   Badge,
@@ -11,7 +13,7 @@ import {
   LoadingState,
   Panel,
 } from "@/components/shared/ui";
-import { peekApiCache } from "@/lib/client/api";
+import { apiGet, peekApiCache } from "@/lib/client/api";
 import { loadParallel } from "@/lib/client/load-parallel";
 import {
   formatDistance,
@@ -59,24 +61,6 @@ type DataQualitySummary = {
   }>;
 };
 
-type Recommendation = {
-  _id: string;
-  title: string;
-  description: string;
-  severity: string;
-  evidence: Array<{ metric: string; value: number | string; unit?: string }>;
-  dataSufficiency: string;
-};
-
-type CoachToday = {
-  title: string;
-  workoutType: string;
-  description: string;
-  suggestedZone?: string;
-  confidence: string;
-  ruleId: string;
-};
-
 type TrainingDecisionHome = {
   recommendation: string;
   status: string;
@@ -118,6 +102,9 @@ function greetingFor(now: Date) {
 }
 
 const HOME_OVERVIEW = "/api/v1/analytics/overview";
+const HOME_WEEKLY = "/api/v1/analytics/weekly";
+const HOME_SETTINGS = "/api/v1/settings";
+const HOME_DECISION = "/api/v1/training-decision/today";
 
 export default function OverviewPage() {
   const [username, setUsername] = useState(
@@ -133,19 +120,27 @@ export default function OverviewPage() {
     () =>
       peekApiCache<DataQualitySummary>("/api/v1/data-quality/overview") ?? null
   );
-  const [recs, setRecs] = useState<Recommendation[]>(
-    () =>
-      peekApiCache<{ items: Recommendation[] }>("/api/v1/recommendations/today")
-        ?.items ?? []
-  );
-  const [coach, setCoach] = useState<CoachToday | null>(
-    () => peekApiCache<CoachToday>("/api/v1/coach/today") ?? null
-  );
   const [decision, setDecision] = useState<TrainingDecisionHome | null>(
-    () =>
-      peekApiCache<TrainingDecisionHome>(
-        "/api/v1/training-decision/today"
-      ) ?? null
+    () => peekApiCache<TrainingDecisionHome>(HOME_DECISION) ?? null
+  );
+  const [decisionError, setDecisionError] = useState<string | null>(null);
+  const [weeklyGoalKm, setWeeklyGoalKm] = useState<number | null>(() => {
+    const settings = peekApiCache<{ weeklyDistanceGoalKm?: number }>(
+      HOME_SETTINGS
+    );
+    const g = settings?.weeklyDistanceGoalKm;
+    return typeof g === "number" && g > 0 ? g : null;
+  });
+  const [weekDistanceMeters, setWeekDistanceMeters] = useState<number | null>(
+    () => {
+      const weekly = peekApiCache<{ totalDistanceMeters?: number }>(HOME_WEEKLY);
+      return weekly?.totalDistanceMeters != null
+        ? weekly.totalDistanceMeters
+        : null;
+    }
+  );
+  const [weekSummaryAvailable, setWeekSummaryAvailable] = useState(
+    () => peekApiCache(HOME_WEEKLY) !== undefined
   );
   const [load, setLoad] = useState<TrainingLoadSummary | null>(
     () =>
@@ -172,70 +167,109 @@ export default function OverviewPage() {
     let cancelled = false;
     async function loadHome() {
       setError(null);
-      await loadParallel(
-        [
-          {
-            path: "/api/auth/me",
-            apply: (me) =>
-              setUsername((me as { username: string }).username),
-          },
-          {
-            path: HOME_OVERVIEW,
-            apply: (overview) => {
-              setData(overview as Overview);
-              setLoading(false);
+      await Promise.all([
+        loadParallel(
+          [
+            {
+              path: "/api/auth/me",
+              apply: (me) =>
+                setUsername((me as { username: string }).username),
             },
-          },
+            {
+              path: HOME_OVERVIEW,
+              apply: (overview) => {
+                setData(overview as Overview);
+                setLoading(false);
+              },
+            },
+            {
+              path: "/api/v1/sync/status",
+              apply: (syncStatus) => setSync(syncStatus as SyncStatus),
+            },
+            {
+              path: "/api/v1/performance/training-load?days=28",
+              apply: (trainingLoad) =>
+                setLoad(trainingLoad as TrainingLoadSummary),
+            },
+            {
+              path: "/api/v1/recovery/overview",
+              apply: (recoveryOverview) =>
+                setRecovery(recoveryOverview as RecoveryOverview),
+            },
+            {
+              path: "/api/v1/analytics/vo2max",
+              apply: (vo2Trend) => setVo2(vo2Trend as Vo2),
+            },
+            {
+              path: "/api/v1/analytics/heart-rate",
+              apply: (hrTrends) => setHr(hrTrends as HrTrends),
+            },
+            {
+              path: "/api/v1/data-quality/overview",
+              apply: (quality) => setDq(quality as DataQualitySummary),
+            },
+            {
+              path: HOME_SETTINGS,
+              apply: (settings) => {
+                const g = (settings as { weeklyDistanceGoalKm?: number })
+                  .weeklyDistanceGoalKm;
+                setWeeklyGoalKm(
+                  typeof g === "number" && Number.isFinite(g) && g > 0
+                    ? g
+                    : null
+                );
+              },
+            },
+            {
+              path: HOME_WEEKLY,
+              apply: (weekly) => {
+                const meters = (weekly as { totalDistanceMeters?: number })
+                  .totalDistanceMeters;
+                setWeekDistanceMeters(
+                  typeof meters === "number" && Number.isFinite(meters)
+                    ? meters
+                    : 0
+                );
+                setWeekSummaryAvailable(true);
+              },
+            },
+          ],
           {
-            path: "/api/v1/sync/status",
-            apply: (syncStatus) => setSync(syncStatus as SyncStatus),
-          },
-          {
-            path: "/api/v1/recommendations/today",
-            apply: (today) =>
-              setRecs((today as { items: Recommendation[] }).items),
-          },
-          {
-            path: "/api/v1/coach/today",
-            apply: (coachToday) => setCoach(coachToday as CoachToday),
-          },
-          {
-            path: "/api/v1/training-decision/today",
-            apply: (trainingDecision) =>
-              setDecision(trainingDecision as TrainingDecisionHome),
-          },
-          {
-            path: "/api/v1/performance/training-load?days=28",
-            apply: (trainingLoad) =>
-              setLoad(trainingLoad as TrainingLoadSummary),
-          },
-          {
-            path: "/api/v1/recovery/overview",
-            apply: (recoveryOverview) =>
-              setRecovery(recoveryOverview as RecoveryOverview),
-          },
-          {
-            path: "/api/v1/analytics/vo2max",
-            apply: (vo2Trend) => setVo2(vo2Trend as Vo2),
-          },
-          {
-            path: "/api/v1/analytics/heart-rate",
-            apply: (hrTrends) => setHr(hrTrends as HrTrends),
-          },
-          {
-            path: "/api/v1/data-quality/overview",
-            apply: (quality) => setDq(quality as DataQualitySummary),
-          },
-        ],
-        {
-          isCancelled: () => cancelled,
-          onError: (err) => {
-            if (peekApiCache(HOME_OVERVIEW) === undefined) {
-              setError(err.message);
-            }
-          },
-        }
-      );
+            isCancelled: () => cancelled,
+            onError: (err) => {
+              if (peekApiCache(HOME_OVERVIEW) === undefined) {
+                setError(err.message);
+              }
+              if (peekApiCache(HOME_WEEKLY) === undefined) {
+                setWeekSummaryAvailable(false);
+                setWeekDistanceMeters(null);
+              }
+            },
+          }
+        ),
+        (async () => {
+          try {
+            const trainingDecision = await apiGet<TrainingDecisionHome>(
+              HOME_DECISION,
+              peekApiCache(HOME_DECISION) !== undefined
+                ? { cache: "reload" }
+                : undefined
+            );
+            if (cancelled) return;
+            setDecision(trainingDecision);
+            setDecisionError(null);
+          } catch (err) {
+            if (cancelled) return;
+            if (peekApiCache(HOME_DECISION) !== undefined) return;
+            setDecision(null);
+            setDecisionError(
+              err instanceof Error
+                ? err.message
+                : "Failed to load today’s training decision."
+            );
+          }
+        })(),
+      ]);
       if (!cancelled) setLoading(false);
     }
     void loadHome();
@@ -243,12 +277,6 @@ export default function OverviewPage() {
       cancelled = true;
     };
   }, []);
-
-  const todayKey = now.toISOString().slice(0, 10);
-  const todaysRuns =
-    data?.recentActivities.filter(
-      (a) => new Date(a.startedAt).toISOString().slice(0, 10) === todayKey
-    ) ?? [];
 
   const latestVo2 =
     vo2?.available && vo2.points.length
@@ -259,12 +287,15 @@ export default function OverviewPage() {
     ? [...hr.restingHeartRate].reverse().find((d) => d.restingHeartRateBpm != null)
     : null;
 
-  const weekDistance =
-    data?.weeklyDistanceTrend[data.weeklyDistanceTrend.length - 1]
-      ?.distanceMeters ?? 0;
-
   const latestBodyBattery =
     recovery?.recent?.find((d) => typeof d.bodyBattery === "number") ?? null;
+
+  const decisionMissing = !decision && Boolean(decisionError);
+  const weeklyGoalInput = {
+    weeklyDistanceGoalKm: weeklyGoalKm,
+    weekDistanceMeters,
+    weekSummaryAvailable,
+  };
 
   const milestones = useMemo(() => {
     if (!data?.recentActivities.length) return [];
@@ -302,6 +333,28 @@ export default function OverviewPage() {
 
   return (
     <div>
+      <div className="md:hidden">
+        <MobileHome
+          username={username}
+          now={now}
+          loading={loading}
+          error={error}
+          data={data}
+          sync={sync}
+          dq={dq}
+          decision={decision}
+          decisionError={decisionError}
+          weeklyGoalKm={weeklyGoalKm}
+          weekDistanceMeters={weekDistanceMeters}
+          weekSummaryAvailable={weekSummaryAvailable}
+          load={load}
+          recovery={recovery}
+          vo2={vo2}
+          hr={hr}
+        />
+      </div>
+
+      <div className="hidden md:block">
       <div className="mb-6">
         <p className="section-label">
           {now.toLocaleDateString(undefined, {
@@ -380,56 +433,76 @@ export default function OverviewPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="section-label">Today</p>
-                <p className="mt-2 text-2xl font-extrabold sm:text-3xl">
-                  {decision?.title ??
-                    coach?.title ??
-                    (todaysRuns.length
-                      ? `${todaysRuns.length} run${todaysRuns.length > 1 ? "s" : ""} logged`
-                      : "No run logged yet")}
-                </p>
-                <p className="mt-2 text-sm text-[var(--muted)]">
-                  {decision?.description ??
-                    coach?.description ??
-                    (todaysRuns.length
-                      ? formatDistance(
-                          todaysRuns.reduce(
-                            (sum, r) => sum + (r.distanceMeters ?? 0),
-                            0
-                          ),
-                          "km"
-                        )
-                      : "Lace up whenever you're ready. Week-to-date is below.")}
-                </p>
-                {decision ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <Badge
-                      tone={
-                        decision.status === "READY"
-                          ? "accent"
-                          : decision.status === "INSUFFICIENT_DATA"
-                            ? "danger"
-                            : "warning"
-                      }
-                    >
-                      {decision.recommendation} · {decision.status}
-                    </Badge>
-                    <Badge>decision v{decision.ruleVersion}</Badge>
-                    {decision.reasons[0] ? (
-                      <span className="text-xs text-[var(--muted)]">
-                        {decision.reasons[0].message}
-                      </span>
+                {decisionMissing ? (
+                  <>
+                    <p className="mt-2 text-2xl font-extrabold sm:text-3xl">
+                      Today’s decision unavailable
+                    </p>
+                    <p className="mt-2 text-sm text-[var(--muted)]">
+                      {decisionError}
+                    </p>
+                    <p className="mt-2 text-sm text-[var(--muted)]">
+                      Home will not show a substitute recommendation. Open Coach
+                      or Data Quality to recover.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-2 text-2xl font-extrabold sm:text-3xl">
+                      {decision?.status === "INSUFFICIENT_DATA"
+                        ? "No recommendation yet"
+                        : decision?.title ??
+                          decision?.summary ??
+                          "Loading today’s decision…"}
+                    </p>
+                    <p className="mt-2 text-sm text-[var(--muted)]">
+                      {decision?.status === "INSUFFICIENT_DATA"
+                        ? decision.description ??
+                          "Data quality is insufficient for a responsible session call. Open Data Quality to fix blockers."
+                        : decision?.description ??
+                          decision?.summary ??
+                          "Waiting on Training Decision."}
+                    </p>
+                    {decision ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <Badge
+                          tone={
+                            decision.status === "READY"
+                              ? "accent"
+                              : decision.status === "INSUFFICIENT_DATA"
+                                ? "danger"
+                                : "warning"
+                          }
+                        >
+                          {decision.recommendation} · {decision.status}
+                        </Badge>
+                        <Badge>decision v{decision.ruleVersion}</Badge>
+                        {decision.status === "INSUFFICIENT_DATA" ? (
+                          <Link
+                            href="/data-quality"
+                            className="text-xs text-[var(--accent)] underline-offset-2 hover:underline"
+                          >
+                            Fix data quality
+                          </Link>
+                        ) : decision.reasons[0] ? (
+                          <span className="text-xs text-[var(--muted)]">
+                            {decision.reasons[0].message}
+                          </span>
+                        ) : null}
+                      </div>
                     ) : null}
-                  </div>
-                ) : null}
-                {coach ? (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Badge tone="accent">{coach.workoutType}</Badge>
-                    {coach.suggestedZone ? (
-                      <Badge>{coach.suggestedZone}</Badge>
+                    {decision?.reasons && decision.reasons.length > 1 ? (
+                      <ul className="mt-3 space-y-1 text-xs text-[var(--muted)]">
+                        {decision.reasons.slice(1, 4).map((r) => (
+                          <li key={r.code}>
+                            {r.severity !== "INFO" ? `${r.severity}: ` : null}
+                            {r.message}
+                          </li>
+                        ))}
+                      </ul>
                     ) : null}
-                    <Badge>{coach.confidence}</Badge>
-                  </div>
-                ) : null}
+                  </>
+                )}
               </div>
               <div className="flex flex-col items-end gap-2">
                 <Badge tone="accent">
@@ -448,7 +521,7 @@ export default function OverviewPage() {
             </div>
           </Panel>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <Panel hero>
               <p className="section-label">Body Battery</p>
               <p className="metric-figure mt-3 text-4xl font-extrabold text-[var(--accent)]">
@@ -478,16 +551,6 @@ export default function OverviewPage() {
             </Panel>
 
             <Panel>
-              <p className="section-label">This week’s distance</p>
-              <p className="metric-figure mt-3 text-4xl font-extrabold">
-                {formatDistance(weekDistance, "km")}
-              </p>
-              <p className="mt-2 text-sm text-[var(--muted)]">
-                From your latest weekly bucket
-              </p>
-            </Panel>
-
-            <Panel>
               <p className="section-label">Resting heart rate</p>
               <p className="metric-figure mt-3 text-4xl font-extrabold">
                 {latestRhr?.restingHeartRateBpm != null
@@ -503,39 +566,7 @@ export default function OverviewPage() {
             </Panel>
           </div>
 
-          {recs.length > 0 ? (
-            <Panel>
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div>
-                  <p className="section-label">Rule alerts</p>
-                  <h2 className="mt-1 text-lg font-bold">Recommendation</h2>
-                </div>
-                <Link
-                  href="/coach"
-                  className="text-sm font-semibold text-[var(--accent)]"
-                >
-                  See all
-                </Link>
-              </div>
-              <div className="space-y-3">
-                {recs.slice(0, 1).map((r) => (
-                  <div
-                    key={r._id}
-                    className="rounded-[1.1rem] border border-[var(--accent)]/25 bg-[var(--accent)]/5 p-4"
-                  >
-                    <div className="flex flex-wrap gap-2">
-                      <Badge tone="accent">{r.severity}</Badge>
-                      <Badge>{r.dataSufficiency}</Badge>
-                    </div>
-                    <p className="mt-3 text-lg font-bold">{r.title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                      {r.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </Panel>
-          ) : null}
+          <WeeklyGoalPanel input={weeklyGoalInput} />
 
           <div className="grid gap-4 lg:grid-cols-3">
             <Panel hero className="lg:col-span-1">
@@ -667,6 +698,7 @@ export default function OverviewPage() {
           </div>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

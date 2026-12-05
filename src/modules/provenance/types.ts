@@ -12,6 +12,15 @@ export type MetricSnapshotEntry = {
   dataSufficiency?: string;
 };
 
+export type DecisionProvenanceRef = {
+  recommendation: string;
+  status: string;
+  ruleVersion: string;
+  calculationVersion: string;
+  decisionDate: string;
+  generatedAt: string;
+};
+
 export type ProvenanceSnapshot = {
   snapshotVersion: string;
   generatedAt: string;
@@ -27,6 +36,8 @@ export type ProvenanceSnapshot = {
     healthStale: boolean;
   };
   metrics: MetricSnapshotEntry[];
+  /** Frozen Training Decision used when the report was built (FR-IR-013). */
+  trainingDecision?: DecisionProvenanceRef | null;
 };
 
 export const PROVENANCE_SNAPSHOT_VERSION = "1.0.0";

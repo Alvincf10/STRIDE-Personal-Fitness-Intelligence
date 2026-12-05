@@ -168,7 +168,7 @@ export async function createGoal(input: {
   const distance =
     input.targetDistanceMeters ??
     (input.type === "custom" ? undefined : DISTANCE_PRESETS[input.type]);
-  return FitnessGoal.create({
+  const created = await FitnessGoal.create({
     type: input.type,
     title: input.title,
     targetDistanceMeters: distance,
@@ -177,6 +177,11 @@ export async function createGoal(input: {
     notes: input.notes,
     status: "active",
   });
+  const { invalidateTrainingDecisions } = await import(
+    "@/modules/training-decision/service"
+  );
+  await invalidateTrainingDecisions();
+  return created;
 }
 
 export async function updateGoal(
@@ -206,12 +211,24 @@ export async function updateGoal(
   if (Object.keys(unset).length > 0) {
     update.$unset = unset;
   }
-  return FitnessGoal.findByIdAndUpdate(id, update, { new: true }).lean();
+  const updated = await FitnessGoal.findByIdAndUpdate(id, update, {
+    new: true,
+  }).lean();
+  const { invalidateTrainingDecisions } = await import(
+    "@/modules/training-decision/service"
+  );
+  await invalidateTrainingDecisions();
+  return updated;
 }
 
 export async function deleteGoal(id: string) {
   await connectMongo();
-  return FitnessGoal.findByIdAndDelete(id).lean();
+  const deleted = await FitnessGoal.findByIdAndDelete(id).lean();
+  const { invalidateTrainingDecisions } = await import(
+    "@/modules/training-decision/service"
+  );
+  await invalidateTrainingDecisions();
+  return deleted;
 }
 
 function paceOf(run: {
