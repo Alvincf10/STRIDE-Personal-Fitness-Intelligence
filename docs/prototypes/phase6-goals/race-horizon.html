@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>STRIDE — Goals prototype · Race Horizon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #07140f;
+      --surface: #0e1c16;
+      --raised: #15261e;
+      --border: #243c31;
+      --text: #ecf5ef;
+      --muted: #8fa89a;
+      --accent: #b8ff3c;
+      --accent-ink: #07140f;
+      --soft: #3d8f6a;
+      --warning: #f0b429;
+      --danger: #ff6b6b;
+      --font: "Plus Jakarta Sans", system-ui, sans-serif;
+      --sidebar: 16rem;
+      --sidebar-compact: 4.5rem;
+      --content-max: 72rem;
+      --radius: 1.25rem;
+      --control: 0.875rem;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--ink); color: var(--text); font-family: var(--font); }
+    button, input, select { font: inherit; color: inherit; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Shell */
+    .app { display: grid; min-height: 100vh; grid-template-columns: var(--sidebar) 1fr; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; padding: 1.25rem 1rem;
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 1.5rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.7rem; padding: 0.25rem 0.5rem; }
+    .brand-mark {
+      width: 2rem; height: 2rem; border-radius: 0.55rem;
+      background: var(--accent); color: var(--accent-ink);
+      display: grid; place-items: center; font-weight: 800; font-size: 0.85rem;
+    }
+    .brand strong { display: block; font-size: 1rem; letter-spacing: -0.03em; }
+    .brand span { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 0.1rem; }
+    .nav { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
+    .nav a {
+      display: flex; align-items: center; gap: 0.65rem;
+      padding: 0.65rem 0.75rem; border-radius: 0.85rem;
+      color: var(--muted); text-decoration: none; font-size: 0.875rem; font-weight: 550;
+    }
+    .nav a.active { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+    .nav .dot { width: 0.45rem; height: 0.45rem; border-radius: 99px; background: currentColor; opacity: 0.55; }
+    .nav a.active .dot { opacity: 1; }
+
+    .main {
+      max-width: var(--content-max); width: 100%;
+      margin: 0 auto; padding: 1.75rem 1.75rem 3rem;
+    }
+
+    /* Mobile chrome */
+    .m-header, .m-nav { display: none; }
+
+    .eyebrow {
+      font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); font-weight: 600; margin: 0 0 0.5rem;
+    }
+    .page-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 1rem; margin-bottom: 1.75rem; flex-wrap: wrap;
+    }
+    .page-head h1 {
+      margin: 0; font-size: clamp(1.65rem, 3vw, 2.15rem);
+      letter-spacing: -0.035em; line-height: 1.1; font-weight: 800;
+    }
+    .page-head p { margin: 0.45rem 0 0; max-width: 36rem; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+    .ghost-btn, .accent-btn, .quiet-btn {
+      border: 0; cursor: pointer; border-radius: var(--control);
+      min-height: 2.75rem; padding: 0 1rem; font-weight: 700; font-size: 0.875rem;
+      transition: transform 160ms var(--ease), opacity 160ms var(--ease);
+    }
+    .ghost-btn:active, .accent-btn:active, .quiet-btn:active { transform: scale(0.98); }
+    .accent-btn { background: var(--accent); color: var(--accent-ink); }
+    .ghost-btn { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .quiet-btn { background: var(--raised); color: var(--text); border: 1px solid var(--border); }
+
+    /* Race horizon hero — open, not a fat card stack */
+    .horizon {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 2.5rem;
+      padding: 0 0 1.75rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.75rem;
+      animation: rise 480ms var(--ease) both;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .countdown-label {
+      font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); font-weight: 650; margin: 0 0 0.35rem;
+    }
+    .countdown {
+      display: flex; align-items: baseline; gap: 0.55rem;
+      margin: 0 0 0.85rem;
+    }
+    .countdown .n {
+      font-size: clamp(3.5rem, 8vw, 5.5rem); font-weight: 800;
+      letter-spacing: -0.06em; line-height: 0.9; color: var(--accent);
+      text-shadow: 0 0 40px color-mix(in srgb, var(--accent) 28%, transparent);
+    }
+    .countdown .unit { font-size: 1.1rem; color: var(--muted); font-weight: 600; }
+
+    .race-title {
+      margin: 0; font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 800; letter-spacing: -0.03em; line-height: 1.15;
+    }
+    .race-meta {
+      margin: 0.55rem 0 0; color: var(--muted); font-size: 0.92rem;
+      display: flex; flex-wrap: wrap; gap: 0.55rem 1rem;
+    }
+    .race-meta b { color: var(--text); font-weight: 650; }
+    .status-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      min-height: 1.7rem; padding: 0.2rem 0.6rem; border-radius: 999px;
+      border: 1px solid var(--border); font-size: 0.72rem; font-weight: 650;
+      color: var(--muted); background: transparent;
+    }
+    .chip.accent { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); color: var(--accent); }
+    .chip.warn { border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); color: var(--warning); }
+
+    .estimate-panel {
+      align-self: stretch;
+      display: flex; flex-direction: column; justify-content: center;
+      padding-left: 2rem; border-left: 1px solid var(--border);
+      min-height: 100%;
+    }
+    .estimate-panel .label {
+      font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); font-weight: 650; margin: 0 0 0.55rem;
+    }
+    .estimate-range {
+      margin: 0; font-size: clamp(1.85rem, 3.4vw, 2.55rem);
+      font-weight: 800; letter-spacing: -0.04em; line-height: 1.05;
+    }
+    .estimate-note { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; max-width: 28rem; }
+    .estimate-method {
+      margin: 0.85rem 0 0; font-size: 0.7rem; color: color-mix(in srgb, var(--muted) 75%, transparent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Factors — divider strip, not cards */
+    .factors {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 0; margin-bottom: 2rem;
+      border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+      animation: rise 560ms var(--ease) both;
+    }
+    .factor {
+      padding: 1rem 1.1rem; border-right: 1px solid var(--border);
+      background: color-mix(in srgb, var(--raised) 55%, transparent);
+    }
+    .factor:last-child { border-right: 0; }
+    .factor .k { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+    .factor .v { margin-top: 0.35rem; font-size: 1.05rem; font-weight: 750; letter-spacing: -0.02em; }
+    .factor .s { margin-top: 0.3rem; font-size: 0.72rem; color: var(--soft); font-weight: 650; }
+    .factor .s.weak { color: var(--warning); }
+
+    /* Plan section */
+    .section-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;
+    }
+    .section-head h2 {
+      margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em;
+    }
+    .section-head p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.84rem; }
+    .plan-stats { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; color: var(--muted); font-size: 0.82rem; }
+    .plan-stats b { color: var(--text); }
+
+    /* This week focus — primary within plan */
+    .this-week {
+      display: grid; grid-template-columns: auto 1fr;
+      gap: 1.25rem; align-items: stretch;
+      margin-bottom: 1.25rem;
+      padding: 1.15rem 1.25rem;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--raised)), var(--raised));
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+      border-radius: var(--radius);
+      animation: rise 620ms var(--ease) both;
+    }
+    .phase-rail {
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--accent); font-weight: 750; padding-right: 0.35rem;
+      border-right: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+    }
+    .week-body h3 { margin: 0; font-size: 1.05rem; font-weight: 750; }
+    .week-body .sub { margin: 0.25rem 0 0.9rem; color: var(--muted); font-size: 0.8rem; }
+    .day-strip {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.45rem;
+    }
+    .day {
+      text-align: left; padding: 0.65rem 0.5rem; min-height: 5.1rem;
+      border-radius: 0.75rem; border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--ink) 45%, transparent);
+      cursor: pointer; transition: border-color 160ms var(--ease), background 160ms var(--ease);
+    }
+    .day:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+    .day.active {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+    .day.rest { opacity: 0.55; cursor: default; }
+    .day .d { font-size: 0.68rem; color: var(--muted); font-weight: 650; }
+    .day .t { margin-top: 0.35rem; font-size: 0.78rem; font-weight: 750; line-height: 1.2; }
+    .day .km { margin-top: 0.3rem; font-size: 0.72rem; color: var(--muted); }
+
+    /* Remaining weeks — compact editorial list, not nested card hell */
+    .weeks {
+      display: flex; flex-direction: column; border-top: 1px solid var(--border);
+      animation: rise 700ms var(--ease) both;
+    }
+    .week-row {
+      display: grid; grid-template-columns: 5.5rem 7rem 1fr auto;
+      gap: 1rem; align-items: center;
+      padding: 0.85rem 0; border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .week-row:hover .wk { color: var(--accent); }
+    .wk { font-weight: 750; font-size: 0.92rem; transition: color 160ms var(--ease); }
+    .phase {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--soft);
+    }
+    .phase.peak { color: var(--accent); }
+    .phase.taper { color: var(--warning); }
+    .spark {
+      height: 0.35rem; border-radius: 99px; background: color-mix(in srgb, var(--border) 80%, transparent);
+      overflow: hidden; max-width: 18rem;
+    }
+    .spark > i {
+      display: block; height: 100%; border-radius: inherit;
+      background: linear-gradient(90deg, var(--soft), var(--accent));
+    }
+    .wk-meta { text-align: right; font-size: 0.78rem; color: var(--muted); }
+    .wk-meta b { color: var(--text); display: block; font-size: 0.9rem; }
+
+    /* Secondary actions — create goal demoted */
+    .secondary-bar {
+      margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;
+      justify-content: space-between;
+    }
+    .secondary-bar .hint { color: var(--muted); font-size: 0.82rem; max-width: 28rem; }
+
+    /* Sheet overlay for create */
+    .sheet-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      display: none; align-items: flex-end; justify-content: center; z-index: 40;
+      padding: 1rem;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      width: min(520px, 100%); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 1.25rem 1.25rem 0.75rem 0.75rem;
+      padding: 1.25rem; animation: sheetIn 220ms var(--ease);
+    }
+    @keyframes sheetIn {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+    .sheet h3 { margin: 0 0 1rem; font-size: 1.1rem; font-weight: 800; }
+    .form-grid { display: grid; gap: 0.75rem; }
+    .field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 0.3rem; font-weight: 650; }
+    .field input, .field select {
+      width: 100%; min-height: 2.75rem; border-radius: var(--control);
+      border: 1px solid var(--border); background: var(--raised); padding: 0 0.85rem;
+    }
+    .sheet-actions { display: flex; gap: 0.6rem; margin-top: 1rem; justify-content: flex-end; }
+
+    /* Responsive */
+    @media (max-width: 1023px) {
+      .app { grid-template-columns: var(--sidebar-compact) 1fr; }
+      .brand span, .brand strong, .nav a span { display: none; }
+      .brand { justify-content: center; padding: 0; }
+      .nav a { justify-content: center; padding: 0.75rem; }
+      .main { padding: 1.25rem; }
+      .horizon { gap: 1.5rem; }
+      .estimate-panel { padding-left: 1.25rem; }
+      .factors { grid-template-columns: repeat(2, 1fr); }
+      .factor:nth-child(2) { border-right: 0; }
+      .factor:nth-child(1), .factor:nth-child(2) { border-bottom: 1px solid var(--border); }
+      .week-row { grid-template-columns: 4.5rem 5.5rem 1fr auto; gap: 0.65rem; }
+    }
+
+    @media (max-width: 767px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .m-header, .m-nav { display: flex; }
+      .m-header {
+        position: sticky; top: 0; z-index: 20; height: 3.5rem;
+        align-items: center; justify-content: space-between;
+        padding: 0 1rem; background: color-mix(in srgb, var(--surface) 92%, transparent);
+        border-bottom: 1px solid var(--border); backdrop-filter: blur(10px);
+      }
+      .m-header .logo { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; }
+      .m-nav {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+        height: 4.25rem; align-items: stretch; justify-content: space-around;
+        background: var(--surface); border-top: 1px solid var(--border);
+        padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+      }
+      .m-nav a {
+        flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 0.2rem; text-decoration: none; color: var(--muted); font-size: 0.65rem; font-weight: 650;
+        border-radius: 0.75rem;
+      }
+      .m-nav a.active { background: var(--accent); color: var(--accent-ink); }
+      .main { padding: 1rem 1rem 6rem; }
+      .page-head { margin-bottom: 1.25rem; }
+      .page-head .actions { width: 100%; }
+      .page-head .actions .accent-btn { width: 100%; }
+      .horizon {
+        grid-template-columns: 1fr; gap: 1.25rem;
+        padding-bottom: 1.25rem; margin-bottom: 1.25rem;
+      }
+      .estimate-panel {
+        padding-left: 0; border-left: 0; padding-top: 1rem;
+        border-top: 1px solid var(--border);
+      }
+      .factors { grid-template-columns: 1fr 1fr; margin-bottom: 1.35rem; }
+      .this-week { grid-template-columns: 1fr; gap: 0.75rem; padding: 1rem; }
+      .phase-rail {
+        writing-mode: horizontal-tb; transform: none; border-right: 0;
+        border-bottom: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+        padding: 0 0 0.55rem; width: fit-content;
+      }
+      .day-strip {
+        display: flex; overflow-x: auto; gap: 0.45rem;
+        scroll-snap-type: x mandatory; padding-bottom: 0.25rem;
+        -webkit-overflow-scrolling: touch;
+      }
+      .day { min-width: 4.6rem; scroll-snap-align: start; flex: 0 0 auto; }
+      .week-row {
+        grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem;
+      }
+      .week-row .phase { grid-column: 1; }
+      .week-row .spark { display: none; }
+      .secondary-bar { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Navigasi">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+          <strong>STRIDE</strong>
+          <span>Inteligensi kebugaran</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#"><span class="dot"></span><span>Beranda</span></a>
+        <a href="#"><span class="dot"></span><span>Aktivitas Saya</span></a>
+        <a href="#"><span class="dot"></span><span>Performa</span></a>
+        <a href="#"><span class="dot"></span><span>Pemulihan</span></a>
+        <a href="#"><span class="dot"></span><span>Coach</span></a>
+        <a href="#"><span class="dot"></span><span>AI Coach</span></a>
+        <a href="#"><span class="dot"></span><span>Ulasan Mingguan</span></a>
+        <a class="active" href="#"><span class="dot"></span><span>Target &amp; Race</span></a>
+        <a href="#"><span class="dot"></span><span>Perjalanan Saya</span></a>
+        <a href="#"><span class="dot"></span><span>Kualitas Data</span></a>
+        <a href="#"><span class="dot"></span><span>Pengaturan &amp; Garmin</span></a>
+      </nav>
+    </aside>
+
+    <div>
+      <header class="m-header">
+        <div class="logo"><div class="brand-mark" style="width:1.6rem;height:1.6rem;font-size:0.75rem">S</div> STRIDE</div>
+        <button class="ghost-btn" style="min-height:2.25rem;padding:0 0.75rem">Atur</button>
+      </header>
+
+      <main class="main">
+        <p class="eyebrow">Target &amp; Lomba</p>
+        <div class="page-head">
+          <div>
+            <h1>Menuju garis finish</h1>
+            <p>Fokus pada race aktif: countdown, estimasi berbasis data, dan blok latihan minggu ini. Buat target baru hanya saat Anda siap menambah tujuan.</p>
+          </div>
+          <div class="actions">
+            <button class="accent-btn" type="button" id="openCreate">Tambah target</button>
+          </div>
+        </div>
+
+        <!-- PRIMARY: Race horizon -->
+        <section class="horizon" aria-label="Race aktif">
+          <div>
+            <p class="countdown-label">Hari menuju lomba</p>
+            <div class="countdown">
+              <span class="n tabular">7</span>
+              <span class="unit">hari</span>
+            </div>
+            <h2 class="race-title">Metropolitan run</h2>
+            <div class="race-meta">
+              <span><b>7.00 km</b> · kustom</span>
+              <span>13 Des 2026</span>
+              <span>aktif</span>
+            </div>
+            <div class="status-row">
+              <span class="chip accent">Keyakinan tinggi</span>
+              <span class="chip">Acuan 10.01 km</span>
+              <span class="chip warn">Taper window</span>
+            </div>
+          </div>
+
+          <aside class="estimate-panel">
+            <p class="label">Estimasi waktu finish</p>
+            <p class="estimate-range tabular">58:00 – 1:01:33</p>
+            <p class="estimate-note">Estimasi statistik dari effort terbaik + konteks beban. Bukan jaminan waktu lomba.</p>
+            <p class="estimate-method">riegel_1.06 · coverage_effort + load_decoupling</p>
+          </aside>
+        </section>
+
+        <!-- SECONDARY: readiness factors as strip -->
+        <section class="factors" aria-label="Faktor prediksi">
+          <div class="factor">
+            <div class="k">Volume 28h</div>
+            <div class="v tabular">42.6 km</div>
+            <div class="s">ok</div>
+          </div>
+          <div class="factor">
+            <div class="k">Hari lari 28h</div>
+            <div class="v tabular">9 hari</div>
+            <div class="s">ok</div>
+          </div>
+          <div class="factor">
+            <div class="k">Cakupan jarak</div>
+            <div class="v tabular">143%</div>
+            <div class="s">ok</div>
+          </div>
+          <div class="factor">
+            <div class="k">Decoupling</div>
+            <div class="v tabular">stabil</div>
+            <div class="s weak">perlu pantau</div>
+          </div>
+        </section>
+
+        <!-- PLAN -->
+        <section aria-label="Rencana latihan">
+          <div class="section-head">
+            <div>
+              <h2>Blok latihan</h2>
+              <p>Minggu ini di depan. Minggu lain sebagai garis progres volume.</p>
+            </div>
+            <div class="plan-stats">
+              <span>Puncak <b class="tabular">38 km</b>/minggu</span>
+              <span>Long run <b class="tabular">14 km</b></span>
+              <span>Data <b>cukup</b></span>
+            </div>
+          </div>
+
+          <article class="this-week">
+            <div class="phase-rail">Taper · Minggu 4</div>
+            <div class="week-body">
+              <h3>Fokus minggu ini</h3>
+              <p class="sub">8–14 Des · target 18 km · long run 7 km</p>
+              <div class="day-strip" role="list">
+                <button class="day rest" type="button" disabled>
+                  <div class="d">Sen</div>
+                  <div class="t">Rest</div>
+                  <div class="km">—</div>
+                </button>
+                <button class="day" type="button">
+                  <div class="d">Sel</div>
+                  <div class="t">Easy</div>
+                  <div class="km">4 km</div>
+                </button>
+                <button class="day active" type="button">
+                  <div class="d">Rab</div>
+                  <div class="t">Easy</div>
+                  <div class="km">5 km</div>
+                </button>
+                <button class="day" type="button">
+                  <div class="d">Kam</div>
+                  <div class="t">Rest</div>
+                  <div class="km">—</div>
+                </button>
+                <button class="day" type="button">
+                  <div class="d">Jum</div>
+                  <div class="t">Easy</div>
+                  <div class="km">4 km</div>
+                </button>
+                <button class="day" type="button">
+                  <div class="d">Sab</div>
+                  <div class="t">Long</div>
+                  <div class="km">7 km</div>
+                </button>
+                <button class="day rest" type="button" disabled>
+                  <div class="d">Min</div>
+                  <div class="t">Race</div>
+                  <div class="km">7 km</div>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <div class="weeks" role="list">
+            <div class="week-row" role="listitem">
+              <div class="wk">Minggu 1</div>
+              <div class="phase">Base</div>
+              <div class="spark" aria-hidden="true"><i style="width:55%"></i></div>
+              <div class="wk-meta"><b class="tabular">22 km</b>long 8 km</div>
+            </div>
+            <div class="week-row" role="listitem">
+              <div class="wk">Minggu 2</div>
+              <div class="phase">Build</div>
+              <div class="spark" aria-hidden="true"><i style="width:78%"></i></div>
+              <div class="wk-meta"><b class="tabular">31 km</b>long 11 km</div>
+            </div>
+            <div class="week-row" role="listitem">
+              <div class="wk">Minggu 3</div>
+              <div class="phase peak">Peak</div>
+              <div class="spark" aria-hidden="true"><i style="width:100%"></i></div>
+              <div class="wk-meta"><b class="tabular">38 km</b>long 14 km</div>
+            </div>
+            <div class="week-row" role="listitem" style="opacity:0.85">
+              <div class="wk">Minggu 4</div>
+              <div class="phase taper">Taper</div>
+              <div class="spark" aria-hidden="true"><i style="width:47%"></i></div>
+              <div class="wk-meta"><b class="tabular">18 km</b>long 7 km · sekarang</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="secondary-bar">
+          <p class="hint">Workout detail &amp; rekonsiliasi aktivitas tetap tersedia di Coach. Halaman ini fokus pada target dan progres menuju lomba.</p>
+          <div style="display:flex;gap:0.55rem;flex-wrap:wrap">
+            <button class="quiet-btn" type="button">Ubah target</button>
+            <button class="ghost-btn" type="button" style="color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%, var(--border))">Hapus</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <nav class="m-nav" aria-label="Navigasi bawah">
+    <a href="#"><span>⌂</span>Home</a>
+    <a href="#"><span>⌁</span>Lari</a>
+    <a href="#"><span>▦</span>Perf</a>
+    <a href="#"><span>✦</span>Coach</a>
+    <a class="active" href="#"><span>⋯</span>Lainnya</a>
+  </nav>
+
+  <div class="sheet-backdrop" id="sheet" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-labelledby="createTitle">
+      <h3 id="createTitle">Target baru</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label for="name">Nama target</label>
+          <input id="name" placeholder="mis. Half Jakarta" />
+        </div>
+        <div class="field">
+          <label for="type">Jenis</label>
+          <select id="type">
+            <option>5K</option>
+            <option>10K</option>
+            <option>Setengah maraton</option>
+            <option>Maraton</option>
+            <option>Kustom</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="date">Tanggal lomba</label>
+          <input id="date" type="date" />
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button class="ghost-btn" type="button" id="closeCreate">Batal</button>
+        <button class="accent-btn" type="button">Buat target</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sheet = document.getElementById("sheet");
+    document.getElementById("openCreate").addEventListener("click", () => {
+      sheet.classList.add("open");
+      sheet.setAttribute("aria-hidden", "false");
+    });
+    document.getElementById("closeCreate").addEventListener("click", () => {
+      sheet.classList.remove("open");
+      sheet.setAttribute("aria-hidden", "true");
+    });
+    sheet.addEventListener("click", (e) => {
+      if (e.target === sheet) {
+        sheet.classList.remove("open");
+        sheet.setAttribute("aria-hidden", "true");
+      }
+    });
+    document.querySelectorAll(".day:not(.rest)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".day").forEach((d) => d.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>

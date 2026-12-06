@@ -1,0 +1,107 @@
+[
+  {
+    "name": "overview-desktop-1280",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "overflow": {
+      "documentScrollWidth": 1280,
+      "clientWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "mainScrollWidth": 1024,
+      "mainClientWidth": 1024,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "detail-desktop-1280",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "overflow": {
+      "documentScrollWidth": 1280,
+      "clientWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "mainScrollWidth": 1024,
+      "mainClientWidth": 1024,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "overview-tablet-1024",
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "overflow": {
+      "documentScrollWidth": 1024,
+      "clientWidth": 1024,
+      "bodyScrollWidth": 1024,
+      "mainScrollWidth": 768,
+      "mainClientWidth": 768,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "overview-tablet-768",
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "overflow": {
+      "documentScrollWidth": 768,
+      "clientWidth": 768,
+      "bodyScrollWidth": 768,
+      "mainScrollWidth": 696,
+      "mainClientWidth": 696,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "overview-mobile-390",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "overflow": {
+      "documentScrollWidth": 390,
+      "clientWidth": 390,
+      "bodyScrollWidth": 390,
+      "mainScrollWidth": 390,
+      "mainClientWidth": 390,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "detail-mobile-390",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "overflow": {
+      "documentScrollWidth": 390,
+      "clientWidth": 390,
+      "bodyScrollWidth": 390,
+      "mainScrollWidth": 390,
+      "mainClientWidth": 390,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "overview-mobile-375",
+    "viewport": {
+      "width": 375,
+      "height": 812
+    },
+    "overflow": {
+      "documentScrollWidth": 375,
+      "clientWidth": 375,
+      "bodyScrollWidth": 375,
+      "mainScrollWidth": 375,
+      "mainClientWidth": 375,
+      "overflowX": false
+    }
+  }
+]

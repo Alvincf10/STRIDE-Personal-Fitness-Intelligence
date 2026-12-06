@@ -1,0 +1,206 @@
+[
+  {
+    "page": "/goals-races",
+    "name": "goals-desktop-1280.png",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "overflow": {
+      "documentScrollWidth": 1280,
+      "clientWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "scrollHeight": 6257,
+      "viewportHeight": 800,
+      "screens": 7.82125,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/goals-races",
+    "name": "goals-tablet-768.png",
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "overflow": {
+      "documentScrollWidth": 768,
+      "clientWidth": 768,
+      "bodyScrollWidth": 768,
+      "scrollHeight": 8719,
+      "viewportHeight": 1024,
+      "screens": 8.5146484375,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/goals-races",
+    "name": "goals-mobile-390.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "overflow": {
+      "documentScrollWidth": 390,
+      "clientWidth": 390,
+      "bodyScrollWidth": 390,
+      "scrollHeight": 14808,
+      "viewportHeight": 844,
+      "screens": 17.545023696682463,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/ai-coach",
+    "name": "ai-coach-desktop-1280.png",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "overflow": {
+      "documentScrollWidth": 1280,
+      "clientWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "scrollHeight": 835,
+      "viewportHeight": 800,
+      "screens": 1.04375,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/ai-coach",
+    "name": "ai-coach-tablet-768.png",
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "overflow": {
+      "documentScrollWidth": 768,
+      "clientWidth": 768,
+      "bodyScrollWidth": 768,
+      "scrollHeight": 1048,
+      "viewportHeight": 1024,
+      "screens": 1.0234375,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/ai-coach",
+    "name": "ai-coach-mobile-390.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "overflow": {
+      "documentScrollWidth": 390,
+      "clientWidth": 390,
+      "bodyScrollWidth": 390,
+      "scrollHeight": 1625,
+      "viewportHeight": 844,
+      "screens": 1.9253554502369667,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/weekly-review",
+    "name": "weekly-desktop-1280.png",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "overflow": {
+      "documentScrollWidth": 1280,
+      "clientWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "scrollHeight": 800,
+      "viewportHeight": 800,
+      "screens": 1,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/weekly-review",
+    "name": "weekly-tablet-768.png",
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "overflow": {
+      "documentScrollWidth": 768,
+      "clientWidth": 768,
+      "bodyScrollWidth": 768,
+      "scrollHeight": 1024,
+      "viewportHeight": 1024,
+      "screens": 1,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/weekly-review",
+    "name": "weekly-mobile-390.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "overflow": {
+      "documentScrollWidth": 390,
+      "clientWidth": 390,
+      "bodyScrollWidth": 390,
+      "scrollHeight": 899,
+      "viewportHeight": 844,
+      "screens": 1.0651658767772512,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/settings",
+    "name": "settings-desktop-1280.png",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "overflow": {
+      "documentScrollWidth": 1280,
+      "clientWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "scrollHeight": 2581,
+      "viewportHeight": 800,
+      "screens": 3.22625,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/settings",
+    "name": "settings-tablet-768.png",
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "overflow": {
+      "documentScrollWidth": 768,
+      "clientWidth": 768,
+      "bodyScrollWidth": 768,
+      "scrollHeight": 2621,
+      "viewportHeight": 1024,
+      "screens": 2.5595703125,
+      "overflowX": false
+    }
+  },
+  {
+    "page": "/settings",
+    "name": "settings-mobile-390.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "overflow": {
+      "documentScrollWidth": 390,
+      "clientWidth": 390,
+      "bodyScrollWidth": 390,
+      "scrollHeight": 4194,
+      "viewportHeight": 844,
+      "screens": 4.969194312796208,
+      "overflowX": false
+    }
+  }
+]

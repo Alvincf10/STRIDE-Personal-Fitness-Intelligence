@@ -2,30 +2,33 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { apiSend, invalidateApi } from "@/lib/client/api";
 import { prefetchRouteApis } from "@/lib/client/nav-prefetch";
+import { useLocale } from "@/lib/i18n";
 import { BrandLogo } from "@/components/shared/brand-logo";
-import { Button } from "@/components/shared/ui";
-import { MobileNav } from "@/components/dashboard/mobile-nav";
+import { Button, IconButton } from "@/components/shared/ui";
+import { LanguageToggle } from "@/components/shared/language-toggle";
+import {
+  DESKTOP_NAV,
+  isNavActive,
+  navLabel,
+} from "@/components/dashboard/nav-config";
 
-const NAV = [
-  { href: "/home", label: "Beranda" },
-  { href: "/activities", label: "Aktivitas Saya" },
-  { href: "/performance", label: "Performa" },
-  { href: "/recovery", label: "Pemulihan" },
-  { href: "/coach", label: "Coach" },
-  { href: "/ai-coach", label: "AI Coach" },
-  { href: "/weekly-review", label: "Ulasan Mingguan" },
-  { href: "/goals-races", label: "Target & Race" },
-  { href: "/journey", label: "Perjalanan Saya" },
-  { href: "/data-quality", label: "Kualitas Data" },
-  { href: "/settings", label: "Pengaturan & Garmin" },
-];
+type SidebarProps = {
+  /** When false, hide from AT / pointer (mobile exclusive chrome). */
+  active?: boolean;
+};
 
-export function Sidebar() {
+/**
+ * Tablet (768–1023): compact icon rail.
+ * Desktop (≥1024): full labeled sidebar.
+ */
+export function Sidebar({ active = true }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useLocale();
 
   async function logout() {
     await apiSend("/api/auth/logout", "POST");
@@ -35,46 +38,83 @@ export function Sidebar() {
   }
 
   return (
-    <>
-      <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)]/80 backdrop-blur-sm md:flex md:flex-col">
-        <div className="px-5 py-6">
-          <Link href="/home" className="block" aria-label="Beranda STRIDE">
-            <BrandLogo />
-          </Link>
-          <p className="mt-2 text-xs text-[var(--muted)]">
-            Inteligensi kebugaran
-          </p>
-        </div>
-        <nav className="flex flex-1 flex-col gap-1 px-3 pb-4" aria-label="Utama">
-          {NAV.map((item) => {
-            const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onMouseEnter={() => prefetchRouteApis(item.href)}
-                onFocus={() => prefetchRouteApis(item.href)}
-                className={cn(
-                  "pressable rounded-[var(--radius-control)] px-3 py-2.5 text-sm font-medium transition",
-                  active
-                    ? "bg-[var(--accent)] text-[#07140F]"
-                    : "text-[var(--muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text)]"
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="p-3">
-          <Button variant="ghost" className="w-full" onClick={logout}>
-            Keluar
-          </Button>
-        </div>
-      </aside>
+    <aside
+      className={cn(
+        "sidebar-rail shrink-0 border-r border-[var(--border)] bg-[var(--surface)]/80 backdrop-blur-sm",
+        active ? "hidden md:flex md:flex-col" : "hidden"
+      )}
+      aria-hidden={active ? undefined : true}
+      inert={!active ? true : undefined}
+    >
+      <div className="flex flex-col items-center px-2 py-4 lg:items-stretch lg:px-5 lg:py-6">
+        <Link
+          href="/home"
+          className="inline-flex min-h-[var(--touch-min)] items-center justify-center lg:block lg:min-h-0"
+          aria-label={t.homeAria}
+        >
+          <BrandLogo variant="mark" className="h-9 w-9 lg:hidden" />
+          <BrandLogo className="hidden lg:block" />
+        </Link>
+        <p className="mt-2 hidden text-xs text-[var(--muted)] lg:block">
+          {t.brandTagline}
+        </p>
+      </div>
 
-      <MobileNav />
-    </>
+      <nav
+        className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4 lg:px-3"
+        aria-label={t.navAria}
+      >
+        {DESKTOP_NAV.map((item) => {
+          const activeItem = isNavActive(pathname, item.href);
+          const Icon = item.icon;
+          const label = navLabel(t, item.key);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              title={label}
+              aria-label={label}
+              onMouseEnter={() => prefetchRouteApis(item.href)}
+              onFocus={() => prefetchRouteApis(item.href)}
+              aria-current={activeItem ? "page" : undefined}
+              className={cn(
+                "pressable flex min-h-[var(--touch-min)] items-center justify-center gap-2.5 rounded-[var(--radius-control)] px-2 py-2 text-sm font-medium transition lg:justify-start lg:px-3",
+                activeItem ? "nav-active" : "nav-idle"
+              )}
+            >
+              <Icon
+                className="h-5 w-5 shrink-0 opacity-90 lg:h-4 lg:w-4"
+                aria-hidden
+                strokeWidth={activeItem ? 2.4 : 2}
+              />
+              <span className="hidden truncate lg:inline">{label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="flex flex-col items-center gap-2 border-t border-[var(--border)] p-2 lg:items-stretch lg:space-y-2 lg:p-3 lg:gap-0">
+        <LanguageToggle
+          className={cn(
+            "w-full justify-center",
+            "max-lg:flex-col max-lg:min-h-0 max-lg:gap-1 max-lg:p-1"
+          )}
+        />
+        <Button
+          variant="ghost"
+          className="hidden w-full lg:inline-flex"
+          onClick={logout}
+        >
+          {t.logout}
+        </Button>
+        <IconButton
+          label={t.logout}
+          className="lg:hidden"
+          onClick={logout}
+        >
+          <LogOut className="h-4 w-4" aria-hidden />
+        </IconButton>
+      </div>
+    </aside>
   );
 }

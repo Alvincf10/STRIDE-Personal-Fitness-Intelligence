@@ -9,6 +9,7 @@ export const ROUTE_API_PREFETCH: Record<string, readonly string[]> = {
     "/api/v1/settings",
     "/api/v1/sync/status",
     "/api/v1/training-decision/today",
+    "/api/v1/workouts/prescription?type=today",
     "/api/v1/performance/training-load?days=28",
     "/api/v1/recovery/overview",
     "/api/v1/analytics/vo2max",

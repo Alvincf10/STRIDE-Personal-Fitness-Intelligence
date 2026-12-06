@@ -1,60 +1,40 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { apiSend, invalidateApi } from "@/lib/client/api";
 import { prefetchRouteApis } from "@/lib/client/nav-prefetch";
+import { useLocale } from "@/lib/i18n";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/shared/ui";
+import { BottomSheet } from "@/components/shared/bottom-sheet";
+import { LanguageToggle } from "@/components/shared/language-toggle";
+import {
+  MOBILE_MORE,
+  MOBILE_PRIMARY,
+  isNavActive,
+  navLabel,
+  navShortLabel,
+} from "@/components/dashboard/nav-config";
 
-/** FR-MOB-008 — five primary tabs on mobile. */
-const PRIMARY = [
-  { href: "/home", label: "Beranda", short: "Home" },
-  { href: "/activities", label: "Aktivitas", short: "Lari" },
-  { href: "/performance", label: "Performa", short: "Perf" },
-  { href: "/coach", label: "Coach", short: "Coach" },
-] as const;
+type MobileNavProps = {
+  /** When false, hide from AT / pointer (desktop exclusive chrome). */
+  active?: boolean;
+};
 
-const MORE = [
-  { href: "/recovery", label: "Pemulihan" },
-  { href: "/ai-coach", label: "AI Coach" },
-  { href: "/weekly-review", label: "Ulasan Mingguan" },
-  { href: "/goals-races", label: "Target & Race" },
-  { href: "/journey", label: "Perjalanan Saya" },
-  { href: "/data-quality", label: "Kualitas Data" },
-  { href: "/settings", label: "Pengaturan & Garmin" },
-] as const;
-
-function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-export function MobileNav() {
+export function MobileNav({ active = true }: MobileNavProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useLocale();
   const [moreOpen, setMoreOpen] = useState(false);
-  const titleId = useId();
-  const moreActive = MORE.some((item) => isActive(pathname, item.href));
+  const moreActive = MOBILE_MORE.some((item) => isNavActive(pathname, item.href));
 
   useEffect(() => {
     setMoreOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMoreOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [moreOpen]);
 
   async function logout() {
     await apiSend("/api/auth/logout", "POST");
@@ -64,14 +44,21 @@ export function MobileNav() {
     router.refresh();
   }
 
+  if (!active) {
+    return null;
+  }
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/92 backdrop-blur-md md:hidden">
-        <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div
+          className="flex items-center justify-between gap-3 px-4 pb-3"
+          style={{ paddingTop: "max(0.75rem, var(--safe-top))" }}
+        >
           <Link
             href="/home"
-            aria-label="Beranda STRIDE"
-            className="inline-flex min-h-11 min-w-11 items-center"
+            aria-label={t.homeAria}
+            className="touch-target inline-flex items-center"
           >
             <BrandLogo variant="mark" className="h-9 w-9" />
           </Link>
@@ -80,108 +67,109 @@ export function MobileNav() {
           </p>
           <Link
             href="/settings"
-            className="pressable inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 text-[11px] font-semibold text-[var(--muted)]"
-            aria-label="Pengaturan dan Garmin"
+            className="pressable touch-target inline-flex items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 text-[11px] font-semibold text-[var(--muted)]"
+            aria-label={t.settingsAria}
           >
-            Atur
+            {t.settingsShort}
           </Link>
         </div>
       </header>
 
       <nav
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md md:hidden"
-        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
-        aria-label="Utama"
+        style={{ paddingBottom: "max(0.5rem, var(--safe-bottom))" }}
+        aria-label={t.navAria}
       >
         <div className="grid grid-cols-5 gap-1 px-2 pt-2">
-          {PRIMARY.map((item) => {
-            const active = isActive(pathname, item.href);
+          {MOBILE_PRIMARY.map((item) => {
+            const itemActive = isNavActive(pathname, item.href);
+            const Icon = item.icon;
+            const shortKey =
+              item.key === "home" ||
+              item.key === "activities" ||
+              item.key === "performance" ||
+              item.key === "coach"
+                ? item.key
+                : "home";
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onTouchStart={() => prefetchRouteApis(item.href)}
                 onMouseEnter={() => prefetchRouteApis(item.href)}
+                aria-current={itemActive ? "page" : undefined}
+                aria-label={navLabel(t, item.key)}
                 className={cn(
-                  "pressable flex min-h-12 flex-col items-center justify-center rounded-[var(--radius-control)] px-1 text-[11px] font-semibold leading-tight",
-                  active
-                    ? "bg-[var(--accent)] text-[#07140F]"
-                    : "text-[var(--muted)]"
+                  "pressable flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 text-[11px] font-semibold leading-tight",
+                  itemActive ? "nav-active" : "nav-idle"
                 )}
-                aria-current={active ? "page" : undefined}
               >
-                <span>{item.short}</span>
+                <Icon
+                  className="h-4 w-4"
+                  aria-hidden
+                  strokeWidth={itemActive ? 2.5 : 2}
+                />
+                <span>{navShortLabel(t, shortKey)}</span>
               </Link>
             );
           })}
           <button
             type="button"
             onClick={() => setMoreOpen(true)}
-            className={cn(
-              "pressable flex min-h-12 flex-col items-center justify-center rounded-[var(--radius-control)] px-1 text-[11px] font-semibold leading-tight",
-              moreActive || moreOpen
-                ? "bg-[var(--accent)] text-[#07140F]"
-                : "text-[var(--muted)]"
-            )}
+            aria-label={t.moreAria}
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
+            className={cn(
+              "pressable flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 text-[11px] font-semibold leading-tight",
+              moreActive || moreOpen ? "nav-active" : "nav-idle"
+            )}
           >
-            Lainnya
+            <MoreHorizontal className="h-4 w-4" aria-hidden strokeWidth={2.2} />
+            <span>{navShortLabel(t, "more")}</span>
           </button>
         </div>
       </nav>
 
-      {moreOpen ? (
-        <div className="fixed inset-0 z-40 md:hidden" role="presentation">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/55"
-            aria-label="Tutup menu"
-            onClick={() => setMoreOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[1.5rem] border border-[var(--border)] bg-[var(--surface)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl"
-          >
-            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[var(--border)]" />
-            <h2 id={titleId} className="text-lg font-bold tracking-tight">
-              Lainnya
-            </h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Pemulihan, AI Coach, target, perjalanan, dan pengaturan Garmin.
-            </p>
-            <ul className="mt-4 space-y-2">
-              {MORE.map((item) => {
-                const active = isActive(pathname, item.href);
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onTouchStart={() => prefetchRouteApis(item.href)}
-                      onMouseEnter={() => prefetchRouteApis(item.href)}
-                      className={cn(
-                        "pressable flex min-h-12 items-center rounded-[var(--radius-control)] px-4 text-sm font-semibold",
-                        active
-                          ? "bg-[var(--accent)] text-[#07140F]"
-                          : "bg-[var(--surface-raised)] text-[var(--text)]"
-                      )}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="mt-4">
-              <Button variant="ghost" className="w-full" onClick={logout}>
-                Keluar
-              </Button>
-            </div>
-          </div>
+      <BottomSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        title={t.moreTitle}
+        description={t.moreDescription}
+        closeLabel={t.closeMenu}
+      >
+        <ul className="space-y-2">
+          {MOBILE_MORE.map((item) => {
+            const itemActive = isNavActive(pathname, item.href);
+            const Icon = item.icon;
+            const label = navLabel(t, item.key);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onTouchStart={() => prefetchRouteApis(item.href)}
+                  onMouseEnter={() => prefetchRouteApis(item.href)}
+                  aria-current={itemActive ? "page" : undefined}
+                  className={cn(
+                    "pressable flex min-h-12 items-center gap-3 rounded-[var(--radius-control)] px-4 text-sm font-semibold",
+                    itemActive
+                      ? "nav-active"
+                      : "bg-[var(--surface-raised)] text-[var(--text)]"
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                  <span>{label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="mt-4 space-y-2">
+          <LanguageToggle className="w-full justify-center" />
+          <Button variant="ghost" className="w-full" onClick={logout}>
+            {t.logout}
+          </Button>
         </div>
-      ) : null}
+      </BottomSheet>
     </>
   );
 }

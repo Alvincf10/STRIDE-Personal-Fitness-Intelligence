@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
+/* ─── Design tokens — Dark Athletic (Phase 1) ─── */
 :root {
+  /* Color */
   --ink: #07140f;
   --surface: #0e1c16;
   --surface-raised: #15261e;
@@ -8,14 +10,71 @@
   --text: #ecf5ef;
   --muted: #8fa89a;
   --accent: #b8ff3c;
+  --accent-ink: #07140f;
   --soft-green: #3d8f6a;
   --warning: #f0b429;
   --danger: #ff6b6b;
-  --radius-card: 1.25rem;
-  --radius-control: 0.875rem;
   --background: var(--ink);
   --foreground: var(--text);
   --glow: color-mix(in srgb, var(--accent) 18%, transparent);
+
+  /* Radius */
+  --radius-sm: 0.5rem;
+  --radius-control: 0.875rem;
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Typography scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-display: clamp(1.5rem, 6vw, 2.35rem);
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+  --tracking-label: 0.08em;
+  --tracking-tight: -0.03em;
+
+  /* Shell geometry
+   * <768 mobile chrome · 768–1023 compact sidebar · ≥1024 full sidebar
+   */
+  --sidebar-width: 16rem;
+  --sidebar-width-compact: 4.5rem;
+  --header-height: 3.5rem;
+  --bottom-nav-height: 4.25rem;
+  --touch-min: 2.75rem; /* 44px */
+  --content-max: 72rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* Elevation */
+  --shadow-card: 0 12px 40px rgba(0, 0, 0, 0.28);
+  --shadow-card-mobile: 0 8px 24px rgba(0, 0, 0, 0.22);
+  --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.45);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-sheet: 220ms;
 }
 
 @theme inline {
@@ -27,10 +86,15 @@
   --color-border: var(--border);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-soft-green: var(--soft-green);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --font-sans: var(--font-jakarta);
+  --radius-sm: var(--radius-sm);
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --spacing-touch: var(--touch-min);
 }
 
 * {
@@ -50,6 +114,8 @@ body {
     var(--ink);
   color: var(--text);
   font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   min-height: 100vh;
   min-height: 100dvh;
   overscroll-behavior-y: none;
@@ -64,7 +130,7 @@ body {
   }
 
   .card-surface {
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    box-shadow: var(--shadow-card-mobile);
   }
 
   .card-surface:hover {
@@ -85,11 +151,49 @@ body {
   outline-offset: 2px;
 }
 
-.metric-figure {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+/* ─── Typography utilities ─── */
+.type-display {
+  font-size: var(--text-display);
+  font-weight: 800;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
 }
 
+.type-title {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+.type-body {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: var(--leading-normal);
+  color: var(--muted);
+}
+
+.type-caption {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+  color: var(--muted);
+}
+
+.metric-figure {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+}
+
+.section-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ─── Surfaces ─── */
 .card-surface {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -99,11 +203,11 @@ body {
     var(--surface) 45%,
     var(--surface) 100%
   );
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--shadow-card);
   transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+    transform var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .card-surface:hover {
@@ -120,12 +224,24 @@ body {
   transform: scale(0.985);
 }
 
-.section-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.touch-target {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+}
+
+/* Active nav / control fill */
+.nav-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.nav-idle {
   color: var(--muted);
+}
+
+.nav-idle:hover {
+  background: var(--surface-raised);
+  color: var(--text);
 }
 
 /* Horizontal metric row — touch scroll without page sideways drift */
@@ -142,4 +258,31 @@ body {
 
 .metric-carousel::-webkit-scrollbar {
   display: none;
+}
+
+/* Shell helpers */
+.app-main {
+  max-width: var(--content-max);
+}
+
+.app-main-pad-mobile {
+  padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 0.75rem);
+}
+
+/* Tablet+ uses sidebar — drop bottom-nav clearance */
+@media (min-width: 768px) {
+  .app-main-pad-mobile {
+    padding-bottom: 2.5rem;
+  }
+}
+
+/* Compact sidebar rail (tablet portrait band) */
+.sidebar-rail {
+  width: var(--sidebar-width-compact);
+}
+
+@media (min-width: 1024px) {
+  .sidebar-rail {
+    width: var(--sidebar-width);
+  }
 }

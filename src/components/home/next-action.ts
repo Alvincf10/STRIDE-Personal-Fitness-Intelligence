@@ -1,7 +1,14 @@
 /**
- * Single primary next action for mobile Home (FR-MOB-003).
- * Uses existing API payloads only — no metric recalculation.
+ * Single primary next action for Home.
+ * Uses existing API payloads only — no metric recalculation / second engine.
+ * Today's Training already owns the Coach CTA; this picks the next priority.
  */
+
+export type NextActionKind =
+  | "sync_garmin"
+  | "data_quality"
+  | "review_latest"
+  | "performance";
 
 export type NextActionInput = {
   decisionStatus?: string | null;
@@ -13,9 +20,11 @@ export type NextActionInput = {
 };
 
 export type NextAction = {
+  kind: NextActionKind;
   href: string;
-  label: string;
-  detail: string;
+  /** Optional detail override from Data Quality readiness. */
+  detailOverride?: string | null;
+  activityName?: string | null;
 };
 
 export function resolveHomeNextAction(input: NextActionInput): NextAction {
@@ -23,36 +32,24 @@ export function resolveHomeNextAction(input: NextActionInput): NextAction {
   const insufficient = input.decisionStatus === "INSUFFICIENT_DATA";
 
   if (!input.lastSuccessfulSyncAt) {
-    return {
-      href: "/settings",
-      label: "Sinkronkan Garmin",
-      detail:
-        "Hubungkan dan sinkronkan agar Beranda dapat menampilkan rekomendasi yang sesuai.",
-    };
+    return { kind: "sync_garmin", href: "/settings" };
   }
 
   if (insufficient || blocked) {
     return {
+      kind: "data_quality",
       href: "/data-quality",
-      label: "Buka Kualitas Data",
-      detail:
-        input.dqNextAction?.trim() ||
-        "Atasi kendala sebelum menggunakan keputusan hari ini.",
+      detailOverride: input.dqNextAction?.trim() || null,
     };
   }
 
   if (input.latestActivityId) {
     return {
+      kind: "review_latest",
       href: `/activities/${input.latestActivityId}`,
-      label: "Tinjau lari terbaru",
-      detail:
-        input.latestActivityName?.trim() || "Buka aktivitas terbaru Anda.",
+      activityName: input.latestActivityName,
     };
   }
 
-  return {
-    href: "/performance",
-    label: "Buka Performa",
-    detail: "Lihat detail form, beban, dan zona saat Anda siap.",
-  };
+  return { kind: "performance", href: "/performance" };
 }

@@ -39,11 +39,26 @@ async function openSecondary(
 }
 
 test.describe("STRIDE dashboard", () => {
-  test("login and land on Home", async ({ page }) => {
+  test("login and land on Home", async ({ page, isMobile }) => {
     await signIn(page);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/Selamat/);
-    await expect(page.getByText("VO2 Max", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Lari terbaru" })).toBeVisible();
+    // Shared Home IA (mockup): Today's Training CTA + compact metric grid.
+    await expect(
+      page.getByText(/Latihan hari ini|Today's training/i).first()
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("link", {
+          name: /Lihat detail latihan|View workout detail|Perbaiki kualitas data|Fix data quality/,
+        })
+        .first()
+    ).toBeVisible();
+    await expect(page.getByText("Body Battery", { exact: true }).first()).toBeVisible();
+    if (isMobile) {
+      await expect(
+        page.getByRole("navigation", { name: "Utama" })
+      ).toBeVisible();
+    }
   });
 
   test("friendly navigation reaches core pages", async ({ page }) => {
@@ -51,21 +66,26 @@ test.describe("STRIDE dashboard", () => {
 
     await openNavLink(page, /^(Aktivitas Saya|Lari)$/);
     await expect(page).toHaveURL(/\/activities/);
-    await expect(page.getByRole("heading", { name: "Setiap langkah, tersimpan" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Aktivitas Saya|My Activities/ })
+    ).toBeVisible();
 
     await openNavLink(page, /^Coach$/);
     await expect(page).toHaveURL(/\/coach/);
     await expect(
-      page.getByRole("heading", { name: "Keputusan latihan hari ini" })
+      page.getByRole("heading", { level: 1, name: /^Coach$/ })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Riwayat keputusan" })
+      page.getByRole("heading", { name: /Riwayat keputusan|Decision history/ })
     ).toBeVisible({ timeout: 20_000 });
 
     await openSecondary(page, "AI Coach");
     await expect(page).toHaveURL(/\/ai-coach/);
     await expect(
-      page.getByRole("heading", { name: "Tanyakan data lari Anda" })
+      page.getByRole("heading", {
+        level: 1,
+        name: /^(Tanyakan data lari Anda|Ask your running data)$/,
+      })
     ).toBeVisible();
 
     await openSecondary(page, "Ulasan Mingguan");
@@ -78,7 +98,7 @@ test.describe("STRIDE dashboard", () => {
     await openNavLink(page, /^(Performa|Perf)$/);
     await expect(page).toHaveURL(/\/performance/);
     await expect(
-      page.getByRole("heading", { name: "Running DNA & progres" })
+      page.getByRole("heading", { level: 1, name: /^(Performa|Performance)$/ })
     ).toBeVisible();
 
     // Journey lives under More on mobile; desktop aside still lists it.
@@ -91,13 +111,16 @@ test.describe("STRIDE dashboard", () => {
     await openSecondary(page, "Pemulihan");
     await expect(page).toHaveURL(/\/recovery/);
     await expect(
-      page.getByRole("heading", { name: "Perhatikan sinyal-sinyal kecil" })
+      page.getByRole("heading", { level: 1, name: /^(Pemulihan|Recovery)$/ })
     ).toBeVisible();
 
     await openSecondary(page, "Target & Race");
     await expect(page).toHaveURL(/\/goals-races/);
     await expect(
-      page.getByRole("heading", { name: "Tetapkan target berdasarkan data" })
+      page.getByRole("heading", {
+        level: 1,
+        name: /^(Menuju garis finish|Toward the finish line)$/,
+      })
     ).toBeVisible();
 
     await openSecondary(page, "Kualitas Data");

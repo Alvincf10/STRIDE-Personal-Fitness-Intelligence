@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
+import { LocaleProvider } from "@/lib/i18n";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
-  weight: ["400", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -53,8 +54,10 @@ export default function RootLayout({
   return (
     <html lang="id" suppressHydrationWarning>
       <body className={`${jakarta.variable} antialiased`} suppressHydrationWarning>
-        {children}
-        <RegisterServiceWorker />
+        <LocaleProvider>
+          {children}
+          <RegisterServiceWorker />
+        </LocaleProvider>
       </body>
     </html>
   );

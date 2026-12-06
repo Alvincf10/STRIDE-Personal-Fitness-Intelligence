@@ -1,0 +1,125 @@
+import type { Locale } from "./types";
+
+export const homeMessages = {
+  id: {
+    loading: "Memuat beranda Anda…",
+    greetingMorning: "Selamat pagi",
+    greetingNoon: "Selamat siang",
+    greetingAfternoon: "Selamat sore",
+    greetingEvening: "Selamat malam",
+    latestSync: "Sinkronisasi terbaru",
+    neverSynced: "Belum pernah",
+    openDataQuality: "Kualitas Data",
+    todayTraining: "Latihan hari ini",
+    decisionUnavailable: "Keputusan hari ini tidak tersedia",
+    decisionUnavailableBody:
+      "Beranda tidak menampilkan rekomendasi pengganti. Buka Coach atau Kualitas Data.",
+    noRecommendation: "Belum ada rekomendasi",
+    insufficientBody:
+      "Data belum cukup untuk menentukan sesi secara bertanggung jawab.",
+    loadingDecision: "Memuat keputusan hari ini…",
+    viewWorkoutDetail: "Lihat detail latihan",
+    fixDataQuality: "Perbaiki kualitas data",
+    decisionEvidence: "Alasan keputusan & bukti",
+    hideEvidence: "Sembunyikan bukti",
+    duration: "Durasi",
+    distance: "Jarak",
+    intensity: "Intensitas",
+    targetPace: "Target Pace",
+    targetHr: "Target HR",
+    unavailable: "Tidak tersedia",
+    bodyBattery: "Body Battery",
+    formScore: "Form STRIDE",
+    restingHr: "Detak jantung istirahat",
+    weeklyProgress: "Progres minggu ini",
+    recovery: "Pemulihan",
+    needsAttention: "Perlu perhatian",
+    recoveryOk: "Stabil",
+    recoveryInsufficient: "Data kurang",
+    recentActivity: "Aktivitas terbaru",
+    openRecovery: "Pemulihan",
+    openPerformance: "Performa",
+    myActivities: "Aktivitas Saya",
+    noRunsTitle: "Belum ada data lari",
+    noRunsBody: "Sinkronkan Garmin dari Pengaturan.",
+    openActivity: "Buka",
+    ctlAtl: "CTL {ctl} · ATL {atl}",
+    statusReady: "Siap",
+    statusModified: "Dimodifikasi",
+    statusBlocked: "Diblokir",
+    statusInsufficient: "Data tidak cukup",
+    severityBlocking: "MEMBLOKIR",
+    severityWarning: "PERINGATAN",
+    severityInfo: "INFO",
+    bpm: "bpm",
+    minutes: "menit",
+  },
+  en: {
+    loading: "Loading your home…",
+    greetingMorning: "Good morning",
+    greetingNoon: "Good afternoon",
+    greetingAfternoon: "Good afternoon",
+    greetingEvening: "Good evening",
+    latestSync: "Latest sync",
+    neverSynced: "Never",
+    openDataQuality: "Data Quality",
+    todayTraining: "Today's training",
+    decisionUnavailable: "Today's decision is unavailable",
+    decisionUnavailableBody:
+      "Home will not invent a substitute recommendation. Open Coach or Data Quality.",
+    noRecommendation: "No recommendation yet",
+    insufficientBody:
+      "Data is not sufficient to choose a session responsibly.",
+    loadingDecision: "Loading today's decision…",
+    viewWorkoutDetail: "View workout detail",
+    fixDataQuality: "Fix data quality",
+    decisionEvidence: "Decision reasons & evidence",
+    hideEvidence: "Hide evidence",
+    duration: "Duration",
+    distance: "Distance",
+    intensity: "Intensity",
+    targetPace: "Target Pace",
+    targetHr: "Target HR",
+    unavailable: "Unavailable",
+    bodyBattery: "Body Battery",
+    formScore: "STRIDE Form",
+    restingHr: "Resting heart rate",
+    weeklyProgress: "This week's progress",
+    recovery: "Recovery",
+    needsAttention: "Needs attention",
+    recoveryOk: "Stable",
+    recoveryInsufficient: "Insufficient data",
+    recentActivity: "Latest activity",
+    openRecovery: "Recovery",
+    openPerformance: "Performance",
+    myActivities: "My Activities",
+    noRunsTitle: "No runs yet",
+    noRunsBody: "Sync Garmin from Settings.",
+    openActivity: "Open",
+    ctlAtl: "CTL {ctl} · ATL {atl}",
+    statusReady: "Ready",
+    statusModified: "Modified",
+    statusBlocked: "Blocked",
+    statusInsufficient: "Insufficient data",
+    severityBlocking: "BLOCKING",
+    severityWarning: "WARNING",
+    severityInfo: "INFO",
+    bpm: "bpm",
+    minutes: "min",
+  },
+} as const satisfies Record<Locale, Record<string, string>>;
+
+export type HomeMessages = (typeof homeMessages)[Locale];
+
+export function getHomeMessages(locale: Locale): HomeMessages {
+  return homeMessages[locale] ?? homeMessages.id;
+}
+
+export function fillTemplate(
+  template: string,
+  vars: Record<string, string | number>
+): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+    String(vars[key] ?? "")
+  );
+}

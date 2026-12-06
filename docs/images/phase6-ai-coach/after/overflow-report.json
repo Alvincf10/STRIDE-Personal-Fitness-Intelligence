@@ -1,0 +1,77 @@
+[
+  {
+    "name": "ai-coach-desktop-1280",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "overflow": {
+      "documentScrollWidth": 1280,
+      "clientWidth": 1280,
+      "scrollHeight": 816,
+      "viewportHeight": 800,
+      "screens": 1.02,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "ai-coach-tablet-1024",
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "overflow": {
+      "documentScrollWidth": 1024,
+      "clientWidth": 1024,
+      "scrollHeight": 784,
+      "viewportHeight": 768,
+      "screens": 1.0208333333333333,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "ai-coach-tablet-768",
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "overflow": {
+      "documentScrollWidth": 768,
+      "clientWidth": 768,
+      "scrollHeight": 1040,
+      "viewportHeight": 1024,
+      "screens": 1.015625,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "ai-coach-mobile-390",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "overflow": {
+      "documentScrollWidth": 390,
+      "clientWidth": 390,
+      "scrollHeight": 889,
+      "viewportHeight": 844,
+      "screens": 1.0533175355450237,
+      "overflowX": false
+    }
+  },
+  {
+    "name": "ai-coach-mobile-375",
+    "viewport": {
+      "width": 375,
+      "height": 812
+    },
+    "overflow": {
+      "documentScrollWidth": 375,
+      "clientWidth": 375,
+      "scrollHeight": 857,
+      "viewportHeight": 812,
+      "screens": 1.0554187192118227,
+      "overflowX": false
+    }
+  }
+]

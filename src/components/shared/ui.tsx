@@ -15,9 +15,7 @@ export function PageHeader({
     <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
       <div className="min-w-0">
         {eyebrow ? <p className="section-label mb-2">{eyebrow}</p> : null}
-        <h1 className="text-[clamp(1.5rem,6vw,2.35rem)] font-extrabold tracking-tight text-[var(--text)]">
-          {title}
-        </h1>
+        <h1 className="type-display text-[var(--text)]">{title}</h1>
         {description ? (
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--muted)] sm:text-base">
             {description}
@@ -95,13 +93,37 @@ export function Button({
   return (
     <button
       className={cn(
-        "pressable inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+        "pressable inline-flex min-h-[var(--touch-min)] items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
         variant === "primary" &&
-          "bg-[var(--accent)] text-[#07140F] hover:brightness-110",
+          "bg-[var(--accent)] text-[var(--accent-ink)] hover:brightness-110",
         variant === "ghost" &&
           "border border-[var(--border)] bg-[var(--surface-raised)]/60 text-[var(--text)] hover:border-[var(--accent)]/40",
         variant === "danger" &&
-          "bg-[var(--danger)] text-[#07140F] hover:brightness-110",
+          "bg-[var(--danger)] text-[var(--accent-ink)] hover:brightness-110",
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Icon / compact control with guaranteed 44px touch target. */
+export function IconButton({
+  children,
+  className,
+  label,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className={cn(
+        "pressable inline-flex min-h-[var(--touch-min)] min-w-[var(--touch-min)] items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)]/60 text-[var(--muted)] transition hover:border-[var(--accent)]/40 hover:text-[var(--text)] disabled:opacity-50",
         className
       )}
       {...props}
@@ -116,7 +138,7 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
     <input
       {...props}
       className={cn(
-        "min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-base text-[var(--text)] placeholder:text-[var(--muted)] sm:text-sm",
+        "min-h-[var(--touch-min)] w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-base text-[var(--text)] placeholder:text-[var(--muted)] sm:text-sm",
         props.className
       )}
     />
@@ -128,7 +150,7 @@ export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
     <select
       {...props}
       className={cn(
-        "min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-base text-[var(--text)] sm:text-sm",
+        "min-h-[var(--touch-min)] w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-base text-[var(--text)] sm:text-sm",
         props.className
       )}
     />
@@ -209,4 +231,15 @@ export function IntensityBadge({
   if (averageHeartRateBpm < 130) return <Badge tone="easy">Easy</Badge>;
   if (averageHeartRateBpm < 155) return <Badge tone="moderate">Moderate</Badge>;
   return <Badge tone="intense">Intense</Badge>;
+}
+
+export function Divider({ className }: { className?: string }) {
+  return (
+    <hr
+      className={cn(
+        "border-0 border-t border-[var(--border)]",
+        className
+      )}
+    />
+  );
 }
