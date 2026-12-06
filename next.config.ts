@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Trim client bundles for heavy icon/chart libs (faster compile + load).
+  experimental: {
+    optimizePackageImports: ["lucide-react", "recharts", "date-fns"],
+  },
   async redirects() {
     return [
       { source: "/overview", destination: "/home", permanent: false },

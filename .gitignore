@@ -25,6 +25,9 @@
 *.pem
 /data/fit/
 
+# sync cron logs
+/logs/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

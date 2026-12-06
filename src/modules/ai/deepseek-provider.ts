@@ -205,8 +205,16 @@ export class DeepSeekProvider implements AIProvider {
     const choices = Array.isArray(json.choices) ? json.choices : [];
     const first = asRecord(choices[0]);
     const message = asRecord(first?.message);
-    const content = typeof message?.content === "string" ? message.content : "";
-    if (!content.trim()) {
+    const content =
+      typeof message?.content === "string" ? message.content.trim() : "";
+    // Reasoning models (e.g. deepseek-v4-flash via Command Code) may spend the
+    // token budget on reasoning_content and leave content empty.
+    const reasoning =
+      typeof message?.reasoning_content === "string"
+        ? message.reasoning_content.trim()
+        : "";
+    const text = content || reasoning;
+    if (!text) {
       throw new AIError(
         "AI_INVALID_RESPONSE",
         "DeepSeek returned an empty completion."
@@ -221,7 +229,7 @@ export class DeepSeekProvider implements AIProvider {
     };
 
     return {
-      text: content,
+      text,
       model: typeof json.model === "string" ? json.model : request.model,
       provider: this.name,
       usage,

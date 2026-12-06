@@ -331,7 +331,28 @@ export async function computeTrainingDecision(
     evidence,
   });
 
-  // Archive any current row for this day, then insert the new latest (FR-IR-009).
+  await persistTrainingDecision(decision);
+
+  return decision;
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: number }).code === 11000
+  );
+}
+
+/**
+ * Archive the current latest row, then insert a new latest.
+ * Retries with upsert if a concurrent writer wins the unique partial index race.
+ */
+async function persistTrainingDecision(decision: TrainingDecision) {
+  await ensureTrainingDecisionIndexes();
+  const stored = toStored(decision);
+
   await TrainingDecisionModel.updateMany(
     {
       userId: decision.userId,
@@ -340,9 +361,48 @@ export async function computeTrainingDecision(
     },
     { $set: { invalidatedAt: new Date() } }
   );
-  await TrainingDecisionModel.create(toStored(decision));
 
-  return decision;
+  try {
+    await TrainingDecisionModel.create(stored);
+  } catch (error) {
+    if (!isDuplicateKeyError(error)) throw error;
+    await TrainingDecisionModel.findOneAndUpdate(
+      {
+        userId: decision.userId,
+        decisionDate: decision.decisionDate,
+        invalidatedAt: null,
+      },
+      { $set: stored },
+      { upsert: true, setDefaultsOnInsert: true }
+    );
+  }
+}
+
+let trainingDecisionIndexesReady: Promise<void> | null = null;
+
+/** Migrate legacy unique(userId,decisionDate) → partial unique on invalidatedAt:null. */
+export async function ensureTrainingDecisionIndexes() {
+  if (!trainingDecisionIndexesReady) {
+    trainingDecisionIndexesReady = (async () => {
+      await connectMongo();
+      const collection = TrainingDecisionModel.collection;
+      const indexes = await collection.indexes();
+      const legacy = indexes.find(
+        (idx) =>
+          idx.name === "userId_1_decisionDate_1" &&
+          idx.unique === true &&
+          !idx.partialFilterExpression
+      );
+      if (legacy?.name) {
+        await collection.dropIndex(legacy.name);
+      }
+      await TrainingDecisionModel.createIndexes();
+    })().catch((error) => {
+      trainingDecisionIndexesReady = null;
+      throw error;
+    });
+  }
+  await trainingDecisionIndexesReady;
 }
 
 function generatedEvidenceAt(now: Date) {
@@ -354,6 +414,7 @@ export async function getTrainingDecision(options?: {
   forceRefresh?: boolean;
 }): Promise<TrainingDecision> {
   await connectMongo();
+  await ensureTrainingDecisionIndexes();
   const date = options?.date ?? dayKey(new Date());
   const reference = startOfUtcDay(new Date(`${date}T00:00:00Z`));
 

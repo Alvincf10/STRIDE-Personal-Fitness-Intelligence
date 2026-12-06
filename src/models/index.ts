@@ -21,3 +21,7 @@ export { AIPlanProposal } from "./AIPlanProposal";
 export { ReportSnapshot } from "./ReportSnapshot";
 export { DerivedMetricCache } from "./DerivedMetricCache";
 export { TrainingDecisionModel } from "./TrainingDecision";
+export { TrainingWorkout } from "./TrainingWorkout";
+export { WorkoutReconciliation } from "./WorkoutReconciliation";
+
+

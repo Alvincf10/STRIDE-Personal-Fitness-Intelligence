@@ -123,4 +123,36 @@ describe("DeepSeekProvider", () => {
       })
     ).rejects.toBeInstanceOf(AIError);
   });
+
+  it("falls back to reasoning_content when content is empty", async () => {
+    const mockFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          model: "deepseek/deepseek-v4-flash",
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: "",
+                reasoning_content: "The user asked for OK.",
+              },
+              finish_reason: "length",
+            },
+          ],
+          usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 },
+        }),
+        { status: 200 }
+      )
+    );
+
+    const response = await provider(
+      mockFetch as unknown as typeof fetch
+    ).generateResponse({
+      model: "deepseek/deepseek-v4-flash",
+      messages: [{ role: "user", content: "ping" }],
+    });
+
+    expect(response.text).toBe("The user asked for OK.");
+  });
 });
+

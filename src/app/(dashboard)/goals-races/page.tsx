@@ -12,6 +12,8 @@ import {
   Panel,
   Select,
 } from "@/components/shared/ui";
+import { ReconciliationPanel } from "@/components/workouts/reconciliation-panel";
+import { WorkoutPreviewPanel } from "@/components/workouts/workout-preview-panel";
 import { apiGet, apiSend } from "@/lib/client/api";
 import { formatDistance, formatDuration } from "@/lib/utils/units";
 
@@ -184,6 +186,11 @@ export default function GoalsRacesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [edit, setEdit] = useState<EditState | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedWorkout, setSelectedWorkout] = useState<{
+    goalId: string;
+    date: string;
+    type: string;
+  } | null>(null);
 
   async function load() {
     setLoading(true);
@@ -662,34 +669,67 @@ export default function GoalsRacesPage() {
                                     </span>
                                   </div>
                                   <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-                                    {week.workouts.map((wo) => (
-                                      <div
-                                        key={wo.date}
-                                        className="rounded-[0.75rem] border border-[var(--border)]/70 px-2 py-2"
-                                      >
-                                        <p className="text-xs font-semibold leading-tight">
-                                          {planDayLabel(wo.date)}
-                                        </p>
-                                        <div className="mt-1">
-                                          <Badge
-                                            tone={
-                                              WORKOUT_TONE[wo.type] ?? "neutral"
-                                            }
-                                          >
-                                            {wo.type.replaceAll("_", " ")}
-                                          </Badge>
-                                        </div>
-                                        <p className="mt-1 text-[0.7rem] text-[var(--muted)]">
-                                          {wo.distanceKm != null
-                                            ? `${wo.distanceKm} km`
-                                            : "—"}
-                                        </p>
-                                      </div>
-                                    ))}
+                                    {week.workouts.map((wo) => {
+                                      const selectable = wo.type !== "rest";
+                                      const active =
+                                        selectedWorkout?.goalId === goal._id &&
+                                        selectedWorkout.date === wo.date;
+                                      return (
+                                        <button
+                                          key={wo.date}
+                                          type="button"
+                                          disabled={!selectable}
+                                          onClick={() =>
+                                            setSelectedWorkout(
+                                              active
+                                                ? null
+                                                : {
+                                                    goalId: goal._id,
+                                                    date: wo.date,
+                                                    type: wo.type,
+                                                  }
+                                            )
+                                          }
+                                          className={`rounded-[0.75rem] border px-2 py-2 text-left transition ${
+                                            active
+                                              ? "border-[var(--accent)] bg-[var(--accent)]/10"
+                                              : "border-[var(--border)]/70"
+                                          } ${selectable ? "hover:border-[var(--accent)]/50" : "opacity-70"}`}
+                                        >
+                                          <p className="text-xs font-semibold leading-tight">
+                                            {planDayLabel(wo.date)}
+                                          </p>
+                                          <div className="mt-1">
+                                            <Badge
+                                              tone={
+                                                WORKOUT_TONE[wo.type] ??
+                                                "neutral"
+                                              }
+                                            >
+                                              {wo.type.replaceAll("_", " ")}
+                                            </Badge>
+                                          </div>
+                                          <p className="mt-1 text-[0.7rem] text-[var(--muted)]">
+                                            {wo.distanceKm != null
+                                              ? `${wo.distanceKm} km`
+                                              : "—"}
+                                          </p>
+                                        </button>
+                                      );
+                                    })}
                                   </div>
                                 </div>
                               ))}
                             </div>
+
+                            {selectedWorkout?.goalId === goal._id ? (
+                              <WorkoutPreviewPanel
+                                goalId={goal._id}
+                                sessionDate={selectedWorkout.date}
+                                workoutType={selectedWorkout.type}
+                                onClose={() => setSelectedWorkout(null)}
+                              />
+                            ) : null}
 
                             {progress.plan.notes.length ? (
                               <ul className="mt-3 space-y-1 text-xs text-[var(--muted)]">
@@ -709,6 +749,10 @@ export default function GoalsRacesPage() {
           })}
         </div>
       )}
+
+      <div className="mt-6">
+        <ReconciliationPanel />
+      </div>
     </div>
   );
 }

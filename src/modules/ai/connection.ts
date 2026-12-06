@@ -22,7 +22,8 @@ export async function testAIConnection() {
         },
         { role: "user", content: "ping" },
       ],
-      maxTokens: 8,
+      // Reasoning models need headroom beyond the final short answer.
+      maxTokens: 64,
       temperature: 0,
     });
 

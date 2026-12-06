@@ -10,6 +10,7 @@ import {
   getTrainingLoad,
   METHOD as LOAD_METHOD,
 } from "@/modules/training-load/service";
+import { getWorkoutPrescriptionForDecision } from "@/modules/workout-prescription/service";
 import type { CalculationResult, DataSufficiency } from "./types";
 import {
   CALCULATION_ENGINE_VERSION,
@@ -105,6 +106,15 @@ export const CALCULATION_CATALOG: CalculationCatalogEntry[] = [
     unit: "score_0_100",
     calculationVersion: CALCULATION_VERSIONS.running_dna,
     description: "Descriptive history index — not an absolute athlete rating.",
+  },
+  {
+    metricId: "pace_prescription",
+    label: "Adaptive Pace Prescription",
+    method: "evidence_ranked_pace_bands",
+    unit: "sec_per_km",
+    calculationVersion: CALCULATION_VERSIONS.pace_prescription,
+    description:
+      "Personal pace/HR targets from eligible Garmin runs, HR zones, and Training Decision gates.",
   },
 ];
 
@@ -397,6 +407,29 @@ export async function getCalculation(
         },
         limitations: [dna.methodology, dna.stabilityNote],
         sourceLabel: dna.methodology,
+      };
+    }
+    case "pace_prescription": {
+      const prescription = await getWorkoutPrescriptionForDecision({
+        days: options.days ?? 56,
+        now,
+      });
+      const available =
+        prescription.pace.available || prescription.heartRate.available;
+      return {
+        metricId,
+        label: entry.label,
+        method: entry.method,
+        unit: entry.unit,
+        calculationVersion: entry.calculationVersion,
+        inputPeriod: periodDays(options.days ?? 56, now),
+        calculatedAt,
+        dataSufficiency: prescription.dataSufficiency,
+        evidenceRefs: prescription.pace.evidenceRefs.slice(0, 8),
+        available,
+        value: prescription,
+        limitations: prescription.limitations,
+        sourceLabel: "Evidence-ranked pace + personal HR zones",
       };
     }
     default: {

@@ -14,6 +14,7 @@ export const CALCULATION_VERSIONS = {
   recovery: "1.0.0",
   race_prediction: "1.0.0",
   running_dna: "1.0.0",
+  pace_prescription: "1.0.0",
 } as const;
 
 export type CalculationMetricId = keyof typeof CALCULATION_VERSIONS;

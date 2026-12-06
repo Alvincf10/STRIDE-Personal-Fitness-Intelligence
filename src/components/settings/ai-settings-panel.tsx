@@ -90,24 +90,38 @@ export function AISettingsPanel() {
     };
   }, []);
 
+  async function persistSettings(options?: { requireApiKey?: boolean }) {
+    const trimmedKey = apiKey.trim();
+    if (options?.requireApiKey && !trimmedKey && !settings?.hasApiKey) {
+      throw new Error(
+        "Paste your Command Code API key first, then Save or Test connection."
+      );
+    }
+    const next = await apiSend<AISettings>("/api/v1/ai/settings", "PUT", {
+      enabled,
+      model,
+      baseUrl: baseUrl.trim() ? baseUrl.trim() : null,
+      language,
+      dailyTokenLimit: dailyTokenLimit ? Number(dailyTokenLimit) : null,
+      ...(trimmedKey ? { apiKey: trimmedKey } : {}),
+    });
+    apply(next);
+    if (trimmedKey) setApiKey("");
+    return next;
+  }
+
   async function save() {
     setBusy(true);
     setError(null);
     setMessage(null);
     try {
-      const next = await apiSend<AISettings>("/api/v1/ai/settings", "PUT", {
-        enabled,
-        model,
-        baseUrl: baseUrl.trim() ? baseUrl.trim() : null,
-        language,
-        dailyTokenLimit: dailyTokenLimit
-          ? Number(dailyTokenLimit)
-          : null,
-        ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
-      });
-      apply(next);
-      setApiKey("");
-      setMessage("AI settings saved.");
+      const hadKeyInForm = Boolean(apiKey.trim());
+      await persistSettings();
+      setMessage(
+        hadKeyInForm
+          ? "AI settings saved. Run Test connection to verify the new key."
+          : "AI settings saved."
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save AI settings");
     } finally {
@@ -120,6 +134,8 @@ export function AISettingsPanel() {
     setError(null);
     setMessage(null);
     try {
+      // Persist form values first so a typed-but-unsaved key is actually tested.
+      await persistSettings({ requireApiKey: true });
       const result = await apiSend<{
         ok: boolean;
         model: string;
@@ -180,9 +196,9 @@ export function AISettingsPanel() {
         ) : null}
       </div>
       <p className="mt-1 text-sm text-[var(--muted)]">
-        AI interprets STRIDE metrics only. The key is encrypted server-side and
-        never sent to the browser. All AI features degrade gracefully when
-        DeepSeek is unavailable.
+        Routed through Command Code Provider API with DeepSeek models. The key
+        is encrypted server-side and never sent to the browser. AI features
+        degrade gracefully when the provider is unavailable.
       </p>
 
       {error ? (
@@ -195,7 +211,7 @@ export function AISettingsPanel() {
           {message}
         </p>
       ) : null}
-      {settings?.lastTestError ? (
+      {settings?.lastTestError && settings.lastTestError !== error ? (
         <p className="mt-2 text-xs text-[var(--danger)]">
           {settings.lastTestError}
         </p>
@@ -204,22 +220,22 @@ export function AISettingsPanel() {
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm">
           <span className="text-[var(--muted)]">Provider</span>
-          <Input value="DeepSeek" readOnly aria-label="Provider" />
+          <Input value="Command Code → DeepSeek" readOnly aria-label="Provider" />
         </label>
         <label className="block space-y-1 text-sm">
           <span className="text-[var(--muted)]">Model</span>
           <Input
             value={model}
             onChange={(event) => setModel(event.target.value)}
-            placeholder="deepseek-chat"
+            placeholder="deepseek/deepseek-v4-flash"
           />
         </label>
         <label className="block space-y-1 text-sm">
-          <span className="text-[var(--muted)]">Base URL (optional)</span>
+          <span className="text-[var(--muted)]">Base URL</span>
           <Input
             value={baseUrl}
             onChange={(event) => setBaseUrl(event.target.value)}
-            placeholder="https://api.deepseek.com"
+            placeholder="https://api.commandcode.ai/provider/v1"
           />
         </label>
         <label className="block space-y-1 text-sm">
@@ -252,9 +268,11 @@ export function AISettingsPanel() {
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
             placeholder={
-              settings?.maskedApiKey ?? "Stored encrypted on the server"
+              settings?.hasApiKey
+                ? "•••••••••••••••• (stored — paste to replace)"
+                : "Paste Command Code API key (CMD_API_KEY)"
             }
-            autoComplete="off"
+            autoComplete="new-password"
           />
         </label>
       </div>

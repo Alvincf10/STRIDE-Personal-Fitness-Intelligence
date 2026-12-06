@@ -173,6 +173,14 @@ async function runSync(jobId: string, type: "activities" | "health" | "reconcili
       await invalidateDerivedMetrics(
         type === "reconciliation" ? "all" : "activities"
       );
+      try {
+        const { reconcileAfterActivitySync } = await import(
+          "@/modules/workout-reconciliation"
+        );
+        await reconcileAfterActivitySync();
+      } catch {
+        // Reconciliation must not fail the Garmin activity sync job.
+      }
       return;
     }
 

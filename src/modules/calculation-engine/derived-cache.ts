@@ -75,10 +75,18 @@ export const SCOPE_METRICS: Record<
     "decoupling",
     "running_dna",
     "race_prediction",
+    "pace_prescription",
   ],
   health: ["recovery", "form", "running_dna"],
-  fit: ["decoupling", "aerobic_efficiency"],
-  hr_zones: ["hr_zones", "estimated_load", "acute_load", "chronic_load", "form"],
+  fit: ["decoupling", "aerobic_efficiency", "pace_prescription"],
+  hr_zones: [
+    "hr_zones",
+    "estimated_load",
+    "acute_load",
+    "chronic_load",
+    "form",
+    "pace_prescription",
+  ],
 };
 
 export function metricsForScope(scope: DerivedScope): CalculationMetricId[] | "all" {

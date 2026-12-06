@@ -13,7 +13,8 @@ import {
 } from "@/modules/ai/usage";
 
 export const AI_PROVIDER = "deepseek";
-export const DEFAULT_MODEL = "deepseek-chat";
+export const DEFAULT_MODEL = "deepseek/deepseek-v4-flash";
+export const DEFAULT_BASE_URL = "https://api.commandcode.ai/provider/v1";
 
 export type AISettingsView = {
   provider: "deepseek";
@@ -41,19 +42,23 @@ async function getOrCreateSettingsDocument() {
     provider: AI_PROVIDER,
     enabled: Boolean(env.DEEPSEEK_API_KEY),
     model: env.DEEPSEEK_MODEL || DEFAULT_MODEL,
-    baseUrl: env.DEEPSEEK_BASE_URL || null,
+    baseUrl: env.DEEPSEEK_BASE_URL || DEFAULT_BASE_URL,
     language: "id",
   });
 }
 
 function apiKeyFrom(settings: {
   encryptedApiKey?: string | null;
-}): { key: string; source: "stored" | "env" | "none" } {
+}): { key: string; source: "stored" | "env" | "none"; storedCorrupt?: boolean } {
   if (settings.encryptedApiKey) {
     try {
-      return { key: decryptSecret(settings.encryptedApiKey), source: "stored" };
+      const key = decryptSecret(settings.encryptedApiKey);
+      if (key) return { key, source: "stored" };
     } catch {
-      // Fall through to env if the stored value cannot be decrypted.
+      // Stored ciphertext cannot be decrypted (e.g. ENCRYPTION_KEY rotated).
+      const envKey = getEnv().DEEPSEEK_API_KEY;
+      if (envKey) return { key: envKey, source: "env", storedCorrupt: true };
+      return { key: "", source: "none", storedCorrupt: true };
     }
   }
   const envKey = getEnv().DEEPSEEK_API_KEY;
@@ -68,17 +73,19 @@ export function resolveProviderConfig(settings: {
   encryptedApiKey?: string | null;
 }): AIProviderConfig {
   const env = getEnv();
-  const { key } = apiKeyFrom(settings);
+  const { key, storedCorrupt } = apiKeyFrom(settings);
   if (!key) {
     throw new AIError(
       "AI_NOT_CONFIGURED",
-      "DeepSeek API key is not configured. Add it in Settings > AI."
+      storedCorrupt
+        ? "Stored DeepSeek API key cannot be decrypted. Paste the key again in Settings > AI."
+        : "DeepSeek API key is not configured. Add it in Settings > AI."
     );
   }
   return {
     provider: settings.provider ?? AI_PROVIDER,
     apiKey: key,
-    baseUrl: settings.baseUrl || env.DEEPSEEK_BASE_URL,
+    baseUrl: settings.baseUrl || env.DEEPSEEK_BASE_URL || DEFAULT_BASE_URL,
     model: settings.model || env.DEEPSEEK_MODEL || DEFAULT_MODEL,
     timeoutMs: env.AI_REQUEST_TIMEOUT_MS,
   };
@@ -89,7 +96,7 @@ export function resolveProviderConfigFromEnv(): AIProviderConfig {
   return {
     provider: AI_PROVIDER,
     apiKey: env.DEEPSEEK_API_KEY,
-    baseUrl: env.DEEPSEEK_BASE_URL,
+    baseUrl: env.DEEPSEEK_BASE_URL || DEFAULT_BASE_URL,
     model: env.DEEPSEEK_MODEL || DEFAULT_MODEL,
     timeoutMs: env.AI_REQUEST_TIMEOUT_MS,
   };
@@ -188,6 +195,9 @@ export async function updateAISettings(input: {
   }
   if (input.clearApiKey) {
     $unset.encryptedApiKey = 1;
+    $unset.lastTestStatus = 1;
+    $unset.lastTestError = 1;
+    $unset.lastTestedAt = 1;
   } else if (input.apiKey != null && input.apiKey.trim()) {
     if (!hasEncryptionKey()) {
       throw new AIError(
@@ -197,6 +207,10 @@ export async function updateAISettings(input: {
       );
     }
     $set.encryptedApiKey = encryptSecret(input.apiKey.trim());
+    // A new key invalidates any previous connection-test result.
+    $unset.lastTestStatus = 1;
+    $unset.lastTestError = 1;
+    $unset.lastTestedAt = 1;
     // Saving a key implies the user wants AI available.
     if (input.enabled == null) $set.enabled = true;
   }

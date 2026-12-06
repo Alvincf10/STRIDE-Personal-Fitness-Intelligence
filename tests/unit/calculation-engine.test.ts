@@ -20,6 +20,7 @@ describe("calculation engine registry", () => {
         "estimated_load",
         "form",
         "hr_zones",
+        "pace_prescription",
         "race_prediction",
         "recovery",
         "running_dna",

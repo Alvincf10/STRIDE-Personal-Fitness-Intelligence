@@ -190,7 +190,7 @@ export function resolveTrainingDecision(
     mapWorkoutToRecommendation(primary.output?.workoutType as WorkoutType) ??
     "EASY_RUN";
 
-  let recommendation = primaryRec;
+  const recommendation = primaryRec;
   let status: DecisionStatus = "READY";
 
   reasons.push({

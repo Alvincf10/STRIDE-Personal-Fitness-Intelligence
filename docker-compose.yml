@@ -2,10 +2,14 @@ services:
   mongo:
     image: mongo:7
     restart: unless-stopped
+    command: ["mongod", "--bind_ip_all", "--auth"]
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-stride}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
 
   app:
     build: .
@@ -17,7 +21,8 @@ services:
     depends_on:
       - mongo
     environment:
-      MONGODB_URI: mongodb://mongo:27017/garmin_fitness
+      # In-compose hostname is `mongo`, not 127.0.0.1
+      MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-stride}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/garmin_fitness?authSource=admin
 
 volumes:
   mongo_data:

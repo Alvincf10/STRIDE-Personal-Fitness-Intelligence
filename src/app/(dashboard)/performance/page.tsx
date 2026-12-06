@@ -366,7 +366,6 @@ export default function PerformancePage() {
 
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only hydrate
   }, []);
 
   async function recalculate() {

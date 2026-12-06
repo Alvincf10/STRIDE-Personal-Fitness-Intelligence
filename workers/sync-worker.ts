@@ -3,7 +3,7 @@
  * Run: npm run worker:sync
  *
  * Pulls activities and health on intervals from env.
- * Lab/local only — uses the same Mongo + encrypted Garmin connection as the app.
+ * Requires `.env` (loaded via `tsx --env-file=.env`) so MONGODB_URI auth matches the app.
  */
 
 import { getEnv } from "../src/config/env";

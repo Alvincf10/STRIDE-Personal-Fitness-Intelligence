@@ -1,5 +1,6 @@
 export {
   computeTrainingDecision,
+  ensureTrainingDecisionIndexes,
   getTrainingDecision,
   invalidateTrainingDecisions,
   listTrainingDecisionHistory,

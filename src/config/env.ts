@@ -20,14 +20,17 @@ const envSchema = z.object({
     .string()
     .optional()
     .default("https://personal.connectapi.garmin.com"),
-  SYNC_ACTIVITIES_INTERVAL_MINUTES: z.coerce.number().int().positive().default(30),
-  SYNC_HEALTH_INTERVAL_MINUTES: z.coerce.number().int().positive().default(120),
+  SYNC_ACTIVITIES_INTERVAL_MINUTES: z.coerce.number().int().positive().default(1440),
+  SYNC_HEALTH_INTERVAL_MINUTES: z.coerce.number().int().positive().default(1440),
   DEEPSEEK_API_KEY: z.string().optional().default(""),
-  DEEPSEEK_MODEL: z.string().optional().default("deepseek-chat"),
+  DEEPSEEK_MODEL: z
+    .string()
+    .optional()
+    .default("deepseek/deepseek-v4-flash"),
   DEEPSEEK_BASE_URL: z
     .string()
     .optional()
-    .default("https://api.deepseek.com"),
+    .default("https://api.commandcode.ai/provider/v1"),
   AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(45000),
 });
 

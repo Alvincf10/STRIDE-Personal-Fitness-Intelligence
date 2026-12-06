@@ -95,6 +95,59 @@ docker compose up --build
 
 Catatan: di compose, `MONGODB_URI` di-override ke `mongodb://mongo:27017/garmin_fitness`.
 
+## Production architecture (VPS)
+
+Live: [https://stride.spidernet.web.id](https://stride.spidernet.web.id)
+
+Public traffic only hits Nginx (`80`/`443`). The Next.js app and MongoDB listen on **localhost** and are not exposed to the internet. UFW allows inbound `22`, `80`, and `443` only.
+
+![STRIDE production architecture — browser to DNS/Cloudflare to Nginx TLS to Next.js on localhost:3000 to MongoDB on localhost:27017](docs/images/stride-production-architecture.jpg)
+
+### Request flow
+
+1. **Browser** membuka `https://stride.spidernet.web.id`.
+2. **DNS** (opsional Cloudflare Proxied) mengarahkan ke IP VPS.
+3. **Nginx** menerima `:443`, terminasi TLS (Let's Encrypt). Request `:80` di-redirect ke HTTPS.
+4. Nginx **reverse proxy** ke app internal `http://127.0.0.1:3000` (Next.js standalone, `stride.service`).
+5. App baca/tulis data ke **MongoDB** di `127.0.0.1:27017` (Docker, bind localhost).
+
+Port `3000` dan `27017` **tidak** dibuka ke publik — hanya loopback + UFW deny default.
+
+```mermaid
+flowchart LR
+  User([User / browser]) -->|HTTPS :443| CF[DNS / optional Cloudflare]
+  CF --> Nginx[Nginx reverse proxy<br/>Let's Encrypt TLS]
+  Nginx -->|HTTP 127.0.0.1:3000| App[Next.js standalone<br/>systemd: stride.service]
+  App -->|mongodb://127.0.0.1:27017| Mongo[(MongoDB 7<br/>Docker, localhost bind)]
+
+  subgraph Internal host only
+    App
+    Mongo
+  end
+
+  subgraph Public ports
+    Nginx
+  end
+```
+
+| Layer | Binding | Notes |
+|-------|---------|--------|
+| Nginx | `0.0.0.0:80` / `:443` | TLS via Certbot; HTTP → HTTPS redirect |
+| Next.js | `127.0.0.1:3000` | `HOSTNAME=127.0.0.1`, `stride.service` |
+| MongoDB | `127.0.0.1:27017` | `docker compose` port `127.0.0.1:27017:27017` |
+
+```bash
+# rebuild + restart production app
+npm run build
+sudo systemctl restart stride.service
+
+# logs / status
+sudo systemctl status stride.service nginx
+sudo journalctl -u stride.service -f
+```
+
+Set `APP_URL=https://stride.spidernet.web.id` in `.env`. If Cloudflare is **Proxied**, use SSL/TLS mode **Full (strict)**.
+
 ### iPhone home screen
 
 Safari → Share → **Add to Home Screen**. Opens as standalone STRIDE (`display: standalone`, safe-area aware). Use your LAN/`APP_URL` host if pinning from another device.
