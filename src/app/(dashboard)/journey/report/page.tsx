@@ -61,7 +61,7 @@ export default function WeeklyReportPage() {
       try {
         setData(await apiGet<WeeklyReport>("/api/v1/reports/weekly"));
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load report");
+        setError(err instanceof Error ? err.message : "Gagal memuat laporan");
       } finally {
         setLoading(false);
       }
@@ -78,20 +78,20 @@ export default function WeeklyReportPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Journey"
-        title="Weekly report"
-        description="One-page summary of the last 7 days. Print or copy the share line."
+        eyebrow="Perjalanan"
+        title="Laporan mingguan"
+        description="Ringkasan satu halaman untuk 7 hari terakhir. Cetak atau salin ringkasannya."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button onClick={copyShare} disabled={!data}>
-              {copied ? "Copied" : "Copy summary"}
+              {copied ? "Tersalin" : "Salin ringkasan"}
             </Button>
             <Button
               variant="ghost"
               onClick={() => window.print()}
               disabled={!data}
             >
-              Print
+              Cetak
             </Button>
           </div>
         }
@@ -106,20 +106,20 @@ export default function WeeklyReportPage() {
               {data.calculationVersion ||
               data.provenance?.calculationEngineVersion ? (
                 <Badge>
-                  calc v
+                  kalkulasi v
                   {data.calculationVersion ??
                     data.provenance?.calculationEngineVersion}
                 </Badge>
               ) : null}
-              {data.persisted ? <Badge tone="accent">snapshot</Badge> : null}
+              {data.persisted ? <Badge tone="accent">rekaman</Badge> : null}
             </div>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight">
               {data.running.distanceKm.toFixed(1)} km ·{" "}
-              {data.running.activityCount} runs
+              {data.running.activityCount} lari
             </h2>
             <p className="mt-2 text-sm text-[var(--muted)]">
-              {new Date(data.period.start).toLocaleDateString()} →{" "}
-              {new Date(data.period.end).toLocaleDateString()}
+              {new Date(data.period.start).toLocaleDateString("id-ID")} →{" "}
+              {new Date(data.period.end).toLocaleDateString("id-ID")}
             </p>
             <p className="mt-4 rounded-[1rem] border border-[var(--border)] px-4 py-3 text-sm">
               {data.shareText}
@@ -128,15 +128,15 @@ export default function WeeklyReportPage() {
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
-              label="Time on feet"
+              label="Durasi berlari"
               value={formatDuration(data.running.durationSeconds)}
             />
             <MetricCard
-              label="STRIDE load 7d"
+              label="Beban STRIDE 7 hari"
               value={String(data.performance.strideLoad7d)}
             />
             <MetricCard
-              label="Form"
+              label="Kebugaran"
               value={
                 data.performance.formAvailable === false
                   ? "—"
@@ -154,10 +154,10 @@ export default function WeeklyReportPage() {
           </div>
 
           <Panel>
-            <h2 className="text-lg font-bold">Wellness</h2>
+            <h2 className="text-lg font-bold">Kebugaran harian</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <MetricCard
-                label="Avg Body Battery"
+                label="Rata-rata Body Battery"
                 value={
                   data.wellness.avgBodyBattery != null
                     ? String(data.wellness.avgBodyBattery)
@@ -165,7 +165,7 @@ export default function WeeklyReportPage() {
                 }
               />
               <MetricCard
-                label="Avg stress"
+                label="Rata-rata stres"
                 value={
                   data.wellness.avgStress != null
                     ? String(data.wellness.avgStress)
@@ -173,7 +173,7 @@ export default function WeeklyReportPage() {
                 }
               />
               <MetricCard
-                label="Avg steps"
+                label="Rata-rata langkah"
                 value={
                   data.wellness.avgSteps != null
                     ? String(Math.round(data.wellness.avgSteps))
@@ -184,7 +184,7 @@ export default function WeeklyReportPage() {
           </Panel>
 
           <Panel>
-            <h2 className="text-lg font-bold">Coach snapshot</h2>
+            <h2 className="text-lg font-bold">Ringkasan pelatih</h2>
             <div className="mt-2">
               <Badge tone="accent">{data.coach.workoutType}</Badge>
             </div>
@@ -195,7 +195,7 @@ export default function WeeklyReportPage() {
           </Panel>
 
           <Panel>
-            <h2 className="text-lg font-bold">Runs this week</h2>
+            <h2 className="text-lg font-bold">Lari minggu ini</h2>
             <ul className="mt-4 space-y-2">
               {data.running.activities.map((a) => (
                 <li
@@ -203,8 +203,8 @@ export default function WeeklyReportPage() {
                   className="flex flex-wrap items-center justify-between gap-2 rounded-[1rem] border border-[var(--border)] px-4 py-3 text-sm"
                 >
                   <span>
-                    {new Date(a.startedAt).toLocaleDateString()} ·{" "}
-                    {a.name ?? "Run"}
+                    {new Date(a.startedAt).toLocaleDateString("id-ID")} ·{" "}
+                    {a.name ?? "Lari"}
                   </span>
                   <span className="metric-figure font-semibold">
                     {a.distanceMeters != null

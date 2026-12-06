@@ -374,7 +374,7 @@ export default function PerformancePage() {
       await apiSend("/api/v1/baseline/recalculate", "POST");
       await load({ bustCache: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Baseline recalculation failed");
+      setError(err instanceof Error ? err.message : "Penghitungan ulang baseline gagal");
     } finally {
       setBusy(false);
     }
@@ -388,7 +388,7 @@ export default function PerformancePage() {
       await load({ bustCache: true });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Derived metric refresh failed"
+        err instanceof Error ? err.message : "Pembaruan metrik turunan gagal"
       );
     } finally {
       setBusy(false);
@@ -398,16 +398,16 @@ export default function PerformancePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Performance Lab"
-        title="Running DNA & progress"
-        description="Descriptive indices from your own history, personal baselines, volume, pace, and VO2 when Garmin sends it."
+        eyebrow="Lab Performa"
+        title="Running DNA & progres"
+        description="Indeks deskriptif dari riwayat, baseline pribadi, volume, pace, dan VO2 Anda saat data tersedia dari Garmin."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button onClick={refreshDerived} disabled={busy} variant="ghost">
-              {busy ? "Refreshing…" : "Refresh derived metrics"}
+              {busy ? "Memperbarui…" : "Perbarui metrik turunan"}
             </Button>
             <Button onClick={recalculate} disabled={busy}>
-              {busy ? "Recalculating…" : "Recalculate baselines"}
+              {busy ? "Menghitung ulang…" : "Hitung ulang baseline"}
             </Button>
           </div>
         }
@@ -421,9 +421,9 @@ export default function PerformancePage() {
           {hrZones ? (
             <Panel hero>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold">HR Zone Intelligence</h2>
+                <h2 className="text-lg font-bold">Analisis Zona HR</h2>
                 <Badge tone="accent">{hrZones.status}</Badge>
-                <Badge>{hrZones.windowDays}d</Badge>
+                <Badge>{hrZones.windowDays} hari</Badge>
                 <Badge>v{hrZones.calculationVersion}</Badge>
               </div>
               <p className="mt-2 text-sm text-[var(--muted)]">{hrZones.explanation}</p>
@@ -431,8 +431,8 @@ export default function PerformancePage() {
               {!hrZones.available || !hrZones.distribution ? (
                 <div className="mt-3">
                   <EmptyState
-                    title="Zone-time unavailable"
-                    body="Needs Garmin hrTimeInZone_* on activities. Average HR alone is not enough."
+                    title="Durasi zona tidak tersedia"
+                    body="Memerlukan hrTimeInZone_* Garmin pada aktivitas. HR rata-rata saja tidak cukup."
                   />
                 </div>
               ) : (
@@ -455,16 +455,16 @@ export default function PerformancePage() {
                   </div>
                   {hrZones.zone2 ? (
                     <p className="mt-4 text-sm">
-                      Zone 2:{" "}
+                      Zona 2:{" "}
                       <span className="metric-figure font-semibold">
                         {hrZones.zone2.percent}%
                       </span>{" "}
-                      · {formatDuration(hrZones.zone2.seconds)} across{" "}
-                      {hrZones.zone2.eligibleActivityCount} eligible run(s)
+                      · {formatDuration(hrZones.zone2.seconds)} dalam{" "}
+                      {hrZones.zone2.eligibleActivityCount} lari yang memenuhi syarat
                     </p>
                   ) : null}
                   <p className="mt-2 text-xs text-[var(--muted)]">
-                    Eligible {hrZones.eligibleActivityCount} · excluded{" "}
+                    Memenuhi syarat {hrZones.eligibleActivityCount} · dikecualikan{" "}
                     {hrZones.ineligibleActivityCount}. {hrZones.limitations[0]}
                   </p>
                 </>
@@ -477,7 +477,7 @@ export default function PerformancePage() {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold">{trainingLoad.label}</h2>
                 <Badge tone="accent">{trainingLoad.status}</Badge>
-                <Badge>{trainingLoad.windowDays}d</Badge>
+                <Badge>{trainingLoad.windowDays} hari</Badge>
                 <Badge>Edwards</Badge>
                 <Badge>Banister ATL/CTL</Badge>
                 <Badge>v{trainingLoad.calculationVersion}</Badge>
@@ -491,65 +491,65 @@ export default function PerformancePage() {
               {!trainingLoad.available ? (
                 <div className="mt-3">
                   <EmptyState
-                    title="STRIDE load unavailable"
-                    body="Needs Garmin hrTimeInZone_* on runs. Duration/distance alone do not invent HR load."
+                    title="Beban STRIDE tidak tersedia"
+                    body="Memerlukan hrTimeInZone_* Garmin pada aktivitas lari. Durasi/jarak saja tidak digunakan untuk memperkirakan beban HR."
                   />
                 </div>
               ) : (
                 <>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <MetricCard
-                      label="7d STRIDE load"
+                      label="Beban STRIDE 7 hari"
                       value={String(
                         trainingLoad.volume.last7Days.strideEstimatedLoad
                       )}
                       size="lg"
                     />
                     <MetricCard
-                      label="28d STRIDE load"
+                      label="Beban STRIDE 28 hari"
                       value={String(
                         trainingLoad.volume.last28Days.strideEstimatedLoad
                       )}
                     />
                     <MetricCard
-                      label="Acute (ATL)"
+                      label="Akut (ATL)"
                       value={trainingLoad.impulseResponse.acuteLoad.toFixed(1)}
                     />
                     <MetricCard
-                      label="Chronic (CTL)"
+                      label="Kronis (CTL)"
                       value={trainingLoad.impulseResponse.chronicLoad.toFixed(1)}
                     />
                   </div>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <MetricCard
-                      label="Form (CTL−ATL)"
+                      label="Kondisi (CTL−ATL)"
                       value={trainingLoad.impulseResponse.formScore.toFixed(1)}
                     />
                     <MetricCard
-                      label="7d distance"
+                      label="Jarak 7 hari"
                       value={formatDistance(
                         trainingLoad.volume.last7Days.distanceMeters,
                         "km"
                       )}
                     />
                     <MetricCard
-                      label="7d duration"
+                      label="Durasi 7 hari"
                       value={formatDuration(
                         trainingLoad.volume.last7Days.durationSeconds
                       )}
                     />
                     <MetricCard
-                      label="Own-history %ile"
+                      label="Persentil riwayat pribadi"
                       value={
                         trainingLoad.historicalRange.current7DayPercentile !=
                         null
                           ? `${trainingLoad.historicalRange.current7DayPercentile}`
-                          : "n/a"
+                          : "tidak tersedia"
                       }
                     />
                   </div>
                   <p className="mt-3 text-sm">
-                    Rapid change:{" "}
+                    Perubahan cepat:{" "}
                     <Badge
                       tone={
                         trainingLoad.rapidChange.triggered ? "accent" : undefined
@@ -557,7 +557,7 @@ export default function PerformancePage() {
                     >
                       {trainingLoad.rapidChange.triggered
                         ? trainingLoad.rapidChange.direction
-                        : "stable"}
+                        : "stabil"}
                     </Badge>{" "}
                     <span className="text-[var(--muted)]">
                       {trainingLoad.rapidChange.explanation}
@@ -565,14 +565,14 @@ export default function PerformancePage() {
                   </p>
                   {trainingLoad.impulseResponse.acuteChronicRatio != null ? (
                     <p className="mt-2 text-xs text-[var(--muted)]">
-                      Acute:chronic ={" "}
+                      Akut:kronis ={" "}
                       {trainingLoad.impulseResponse.acuteChronicRatio} —{" "}
                       {trainingLoad.impulseResponse.note}
                     </p>
                   ) : null}
                   {trainingLoad.impulseResponse.historySufficiency ? (
                     <p className="mt-2 text-xs text-[var(--muted)]">
-                      History:{" "}
+                      Riwayat:{" "}
                       <Badge
                         tone={
                           trainingLoad.impulseResponse.historySufficiency
@@ -581,7 +581,7 @@ export default function PerformancePage() {
                             : "warning"
                         }
                       >
-                        form{" "}
+                        kondisi{" "}
                         {
                           trainingLoad.impulseResponse.historySufficiency.form
                         }
@@ -592,9 +592,9 @@ export default function PerformancePage() {
                       }
                       /
                       {trainingLoad.thresholds?.minDaysWithLoadForForm ?? 28}{" "}
-                      load-days. ATL τ=
-                      {trainingLoad.thresholds?.atlTauDays ?? 7}d, CTL τ=
-                      {trainingLoad.thresholds?.ctlTauDays ?? 42}d.
+                      hari berbeban. ATL τ=
+                      {trainingLoad.thresholds?.atlTauDays ?? 7} hari, CTL τ=
+                      {trainingLoad.thresholds?.ctlTauDays ?? 42} hari.
                     </p>
                   ) : null}
                   <ul className="mt-4 max-h-56 space-y-2 overflow-y-auto">
@@ -608,13 +608,13 @@ export default function PerformancePage() {
                           className="flex flex-wrap items-center justify-between gap-2 rounded-[1rem] border border-[var(--border)] px-4 py-2 text-xs"
                         >
                           <span>
-                            {d.date} · {d.activityCount} run(s)
+                            {d.date} · {d.activityCount} lari
                             {d.garminAerobicTeMax != null
                               ? ` · Garmin TE ${d.garminAerobicTeMax}`
                               : ""}
                           </span>
                           <span className="metric-figure font-semibold">
-                            load{" "}
+                            beban{" "}
                             {d.strideEstimatedLoad != null
                               ? d.strideEstimatedLoad
                               : "—"}{" "}
@@ -632,25 +632,25 @@ export default function PerformancePage() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="font-semibold">
-                            {a.activityName ?? "Run"} ·{" "}
-                            {new Date(a.startedAt).toLocaleDateString()}
+                            {a.activityName ?? "Lari"} ·{" "}
+                            {new Date(a.startedAt).toLocaleDateString("id-ID")}
                           </p>
                           <Badge>
                             STRIDE{" "}
                             {a.strideEstimatedLoad != null
                               ? a.strideEstimatedLoad
-                              : "n/a"}
+                              : "tidak tersedia"}
                           </Badge>
                         </div>
                         <p className="mt-1 text-xs text-[var(--muted)]">
-                          Garmin TE aerobic{" "}
-                          {a.garmin.aerobicTrainingEffect ?? "n/a"}
+                          TE aerobik Garmin{" "}
+                          {a.garmin.aerobicTrainingEffect ?? "tidak tersedia"}
                           {a.garmin.trainingEffectLabel
                             ? ` (${a.garmin.trainingEffectLabel})`
                             : ""}
                           {a.garmin.garminTrainingLoad != null
-                            ? ` · Garmin load ${a.garmin.garminTrainingLoad}`
-                            : " · Garmin Training Load not in payload"}
+                            ? ` · Beban Garmin ${a.garmin.garminTrainingLoad}`
+                            : " · Garmin Training Load tidak ada dalam payload"}
                           {a.missingHrReason ? ` · ${a.missingHrReason}` : ""}
                         </p>
                       </li>
@@ -659,8 +659,8 @@ export default function PerformancePage() {
                 </>
               )}
               <p className="mt-3 text-xs text-[var(--muted)]">
-                {trainingLoad.limitations[0]} Zone-load runs:{" "}
-                {trainingLoad.coverage.withStrideLoad}; excluded:{" "}
+                {trainingLoad.limitations[0]} Lari dengan beban zona:{" "}
+                {trainingLoad.coverage.withStrideLoad}; dikecualikan:{" "}
                 {trainingLoad.coverage.withoutStrideLoad}.
               </p>
             </Panel>
@@ -669,9 +669,9 @@ export default function PerformancePage() {
           {efficiency ? (
             <Panel>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold">Aerobic Efficiency</h2>
+                <h2 className="text-lg font-bold">Efisiensi Aerobik</h2>
                 <Badge tone="accent">{efficiency.status}</Badge>
-                <Badge>{efficiency.windowDays}d</Badge>
+                <Badge>{efficiency.windowDays} hari</Badge>
                 <Badge>{efficiency.method}</Badge>
                 <Badge>v{efficiency.calculationVersion}</Badge>
               </div>
@@ -680,8 +680,8 @@ export default function PerformancePage() {
               {!efficiency.available ? (
                 <div className="mt-3">
                   <EmptyState
-                    title="Not enough comparable efforts"
-                    body="Need multiple runs ≥ 3 km with average HR."
+                    title="Upaya yang dapat dibandingkan belum cukup"
+                    body="Memerlukan beberapa lari ≥ 3 km dengan HR rata-rata."
                   />
                 </div>
               ) : (
@@ -695,7 +695,7 @@ export default function PerformancePage() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="font-semibold uppercase">{c.band}</p>
-                          <Badge>{c.current.sampleCount} runs</Badge>
+                          <Badge>{c.current.sampleCount} lari</Badge>
                         </div>
                         <p className="metric-figure mt-2 text-lg font-bold">
                           {formatPace(c.current.medianPaceSecPerKm ?? undefined, "min/km")}
@@ -709,7 +709,7 @@ export default function PerformancePage() {
                 </ul>
               )}
               <p className="mt-3 text-xs text-[var(--muted)]">
-                {efficiency.limitations[0]} Qualifying runs:{" "}
+                {efficiency.limitations[0]} Lari yang memenuhi syarat:{" "}
                 {efficiency.qualifyingActivityCount}.
               </p>
             </Panel>
@@ -718,9 +718,9 @@ export default function PerformancePage() {
           {decoupling ? (
             <Panel>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold">Aerobic Decoupling</h2>
+                <h2 className="text-lg font-bold">Decoupling Aerobik</h2>
                 <Badge tone="accent">{decoupling.status}</Badge>
-                <Badge>{decoupling.windowDays}d</Badge>
+                <Badge>{decoupling.windowDays} hari</Badge>
                 <Badge>{decoupling.method}</Badge>
                 <Badge>v{decoupling.calculationVersion}</Badge>
               </div>
@@ -733,8 +733,8 @@ export default function PerformancePage() {
               {!decoupling.available ? (
                 <div className="mt-3">
                   <EmptyState
-                    title="No eligible sessions"
-                    body="Needs sustained runs with paired HR+pace chart samples (not whole-run averages)."
+                    title="Tidak ada sesi yang memenuhi syarat"
+                    body="Memerlukan lari berkelanjutan dengan sampel grafik HR+pace berpasangan (bukan rata-rata seluruh lari)."
                   />
                 </div>
               ) : (
@@ -748,34 +748,34 @@ export default function PerformancePage() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="font-semibold">
-                            {s.activityName ?? "Run"} ·{" "}
-                            {new Date(s.startedAt).toLocaleDateString()}
+                            {s.activityName ?? "Lari"} ·{" "}
+                            {new Date(s.startedAt).toLocaleDateString("id-ID")}
                           </p>
                           <Badge tone="accent">
                             {s.decouplingPercent != null
                               ? `${s.decouplingPercent}%`
-                              : "n/a"}
+                              : "tidak tersedia"}
                           </Badge>
                         </div>
                         <p className="mt-1 text-xs text-[var(--muted)]">
-                          1st half HR {s.firstHalf.meanHr ?? "—"} · pace{" "}
+                          Paruh pertama HR {s.firstHalf.meanHr ?? "—"} · pace{" "}
                           {formatPace(
                             s.firstHalf.meanPaceSecPerKm ?? undefined,
                             "min/km"
                           )}{" "}
-                          → 2nd HR {s.secondHalf.meanHr ?? "—"} · pace{" "}
+                          → paruh kedua HR {s.secondHalf.meanHr ?? "—"} · pace{" "}
                           {formatPace(
                             s.secondHalf.meanPaceSecPerKm ?? undefined,
                             "min/km"
                           )}{" "}
-                          · samples {s.sampleCoverage.usedSamples}
+                          · sampel {s.sampleCoverage.usedSamples}
                         </p>
                       </li>
                     ))}
                 </ul>
               )}
               <p className="mt-3 text-xs text-[var(--muted)]">
-                Eligible {decoupling.eligibleCount} · excluded{" "}
+                Memenuhi syarat {decoupling.eligibleCount} · dikecualikan{" "}
                 {decoupling.ineligibleCount}. {decoupling.limitations[0]}
               </p>
             </Panel>
@@ -784,7 +784,7 @@ export default function PerformancePage() {
           {multiSport ? (
             <Panel>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold">Multi-sport mix</h2>
+                <h2 className="text-lg font-bold">Kombinasi multi-olahraga</h2>
                 <Badge tone="accent">{multiSport.status}</Badge>
               </div>
               <p className="mt-2 text-sm text-[var(--muted)]">
@@ -811,7 +811,7 @@ export default function PerformancePage() {
             <Panel hero>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold">Running DNA</h2>
-                <Badge>{dna.windowDays}d window</Badge>
+                <Badge>rentang {dna.windowDays} hari</Badge>
                 <Badge tone="accent">v{dna.calculationVersion}</Badge>
                 {dna.status ? (
                   <Badge
@@ -853,12 +853,12 @@ export default function PerformancePage() {
           ) : null}
 
           <Panel>
-            <h2 className="text-lg font-bold">Personal baselines</h2>
+            <h2 className="text-lg font-bold">Baseline pribadi</h2>
             {!baselines.length ? (
               <div className="mt-3">
                 <EmptyState
-                  title="No baselines yet"
-                  body="Sync health + activities, then recalculate. Needs enough samples per metric."
+                  title="Belum ada baseline"
+                  body="Sinkronkan data kesehatan + aktivitas, lalu hitung ulang. Setiap metrik memerlukan sampel yang cukup."
                 />
               </div>
             ) : (
@@ -872,7 +872,7 @@ export default function PerformancePage() {
                       <p className="font-semibold">{b.metric.replaceAll("_", " ")}</p>
                       <p className="text-xs text-[var(--muted)]">
                         {b.method} · n={b.sampleCount} ·{" "}
-                        {new Date(b.generatedAt).toLocaleString()}
+                        {new Date(b.generatedAt).toLocaleString("id-ID")}
                       </p>
                     </div>
                     <span className="metric-figure text-lg font-bold">
@@ -885,10 +885,10 @@ export default function PerformancePage() {
           </Panel>
 
           <Panel>
-            <h2 className="text-lg font-bold">Baseline history</h2>
+            <h2 className="text-lg font-bold">Riwayat baseline</h2>
             {!history.length ? (
               <p className="mt-2 text-sm text-[var(--muted)]">
-                Recalculations will stack here so you can see drift over time.
+                Hasil penghitungan ulang akan tersimpan di sini agar Anda dapat melihat perubahannya dari waktu ke waktu.
               </p>
             ) : (
               <ul className="mt-4 max-h-72 space-y-2 overflow-y-auto">
@@ -898,7 +898,7 @@ export default function PerformancePage() {
                     className="flex flex-wrap items-center justify-between gap-2 rounded-[1rem] border border-[var(--border)] px-4 py-2 text-xs"
                   >
                     <span>
-                      {h.metric} · {new Date(h.generatedAt).toLocaleDateString()}
+                      {h.metric} · {new Date(h.generatedAt).toLocaleDateString("id-ID")}
                     </span>
                     <span className="metric-figure font-semibold">
                       {h.value.toFixed(1)} {h.unit}
@@ -910,51 +910,51 @@ export default function PerformancePage() {
           </Panel>
 
           <section>
-            <h2 className="mb-3 text-lg font-bold">This week</h2>
+            <h2 className="mb-3 text-lg font-bold">Minggu ini</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
-                label="Distance"
+                label="Jarak"
                 value={formatDistance(weekly.totalDistanceMeters, "km")}
                 size="lg"
               />
               <MetricCard
-                label="Duration"
+                label="Durasi"
                 value={formatDuration(weekly.totalDurationSeconds)}
               />
-              <MetricCard label="Runs" value={String(weekly.activityCount)} />
+              <MetricCard label="Lari" value={String(weekly.activityCount)} />
               <MetricCard
-                label="Avg pace"
+                label="Pace rata-rata"
                 value={formatPace(weekly.averagePaceSecPerKm, "min/km")}
               />
             </div>
           </section>
 
           <section>
-            <h2 className="mb-3 text-lg font-bold">Last 30 days</h2>
+            <h2 className="mb-3 text-lg font-bold">30 hari terakhir</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
-                label="Distance"
+                label="Jarak"
                 value={formatDistance(monthly.totalDistanceMeters, "km")}
               />
               <MetricCard
-                label="Duration"
+                label="Durasi"
                 value={formatDuration(monthly.totalDurationSeconds)}
               />
-              <MetricCard label="Runs" value={String(monthly.activityCount)} />
+              <MetricCard label="Lari" value={String(monthly.activityCount)} />
               <MetricCard
-                label="Avg pace"
+                label="Pace rata-rata"
                 value={formatPace(monthly.averagePaceSecPerKm, "min/km")}
               />
             </div>
           </section>
 
           <Panel>
-            <h2 className="text-lg font-bold">Pace progression</h2>
+            <h2 className="text-lg font-bold">Progres pace</h2>
             {pace.length === 0 ? (
               <div className="mt-3">
                 <EmptyState
-                  title="Not enough comparable sessions"
-                  body="Pace progression uses running activities of at least 3 km."
+                  title="Sesi yang dapat dibandingkan belum cukup"
+                  body="Progres pace menggunakan aktivitas lari minimal 3 km."
                 />
               </div>
             ) : (
@@ -964,7 +964,7 @@ export default function PerformancePage() {
                     key={p.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-[1rem] border border-[var(--border)] px-4 py-3 text-sm"
                   >
-                    <span>{new Date(p.startedAt).toLocaleDateString()}</span>
+                    <span>{new Date(p.startedAt).toLocaleDateString("id-ID")}</span>
                     <span className="metric-figure font-semibold">
                       {formatPace(p.averagePaceSecPerKm, "min/km")} ·{" "}
                       {formatDistance(p.distanceMeters, "km")}
@@ -976,10 +976,10 @@ export default function PerformancePage() {
           </Panel>
 
           <Panel hero>
-            <h2 className="text-lg font-bold">VO2 Max trend</h2>
+            <h2 className="text-lg font-bold">Tren VO2 Max</h2>
             {!vo2?.available ? (
               <p className="mt-3 text-sm text-[var(--muted)]">
-                Unavailable until Garmin health sync provides VO2 Max values.
+                Belum tersedia hingga sinkronisasi kesehatan Garmin menyediakan nilai VO2 Max.
               </p>
             ) : (
               <ul className="mt-4 space-y-2 text-sm">

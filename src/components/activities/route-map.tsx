@@ -90,7 +90,7 @@ export function RouteMap({
         fillColor: "#3D8F6A",
         fillOpacity: 1,
       })
-        .bindTooltip("Start", { direction: "top" })
+        .bindTooltip("Mulai", { direction: "top" })
         .addTo(map);
 
       L.circleMarker(latLngs[latLngs.length - 1], {
@@ -100,7 +100,7 @@ export function RouteMap({
         fillColor: "#B8FF3C",
         fillOpacity: 1,
       })
-        .bindTooltip("Finish", { direction: "top" })
+        .bindTooltip("Selesai", { direction: "top" })
         .addTo(map);
 
       const b = boundsPadding(points);
@@ -135,7 +135,7 @@ export function RouteMap({
   if (!points.length) {
     return (
       <p className="text-sm text-[var(--muted)]">
-        GPS route unavailable for this activity.
+        Rute GPS tidak tersedia untuk aktivitas ini.
       </p>
     );
   }
@@ -147,14 +147,14 @@ export function RouteMap({
         ref={containerRef}
         className="h-72 w-full overflow-hidden rounded-[1rem] border border-[var(--border)] sm:h-96"
         role="img"
-        aria-label="Activity route on OpenStreetMap"
+        aria-label="Rute aktivitas di OpenStreetMap"
       />
       <p className="mt-2 text-xs text-[var(--muted)]">
         {source === "start_end"
-          ? "Start → end on OpenStreetMap (full track not in summary payload)."
+          ? "Mulai → selesai di OpenStreetMap (trek lengkap tidak ada dalam payload ringkasan)."
           : source === "garmin_track"
-            ? `OpenStreetMap · full track · ${points.length} points`
-            : `OpenStreetMap · ${points.length} point(s)`}
+            ? `OpenStreetMap · trek lengkap · ${points.length} titik`
+            : `OpenStreetMap · ${points.length} titik`}
       </p>
     </div>
   );

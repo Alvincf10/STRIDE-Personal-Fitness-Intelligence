@@ -54,7 +54,7 @@ export function HrZonesEditor() {
     } catch (err) {
       setDraft(null);
       setLoadError(
-        err instanceof Error ? err.message : "Failed to load HR zones"
+        err instanceof Error ? err.message : "Gagal memuat HR zones"
       );
     } finally {
       setLoading(false);
@@ -95,7 +95,7 @@ export function HrZonesEditor() {
       draft.method === "max_hr" &&
       (draft.maxHeartRateBpm == null || draft.maxHeartRateBpm <= 0)
     ) {
-      setFormError("Max HR method needs a positive max heart rate (BPM).");
+      setFormError("Metode HR maksimum memerlukan detak jantung maksimum (BPM) bernilai positif.");
       return;
     }
     if (
@@ -106,7 +106,7 @@ export function HrZonesEditor() {
         draft.restingHeartRateBpm <= 0)
     ) {
       setFormError(
-        "Heart-rate reserve method needs positive max and resting HR (BPM)."
+        "Metode cadangan detak jantung memerlukan HR maksimum dan istirahat (BPM) bernilai positif."
       );
       return;
     }
@@ -140,10 +140,10 @@ export function HrZonesEditor() {
         zones: [...saved.zones].sort((a, b) => a.zone - b.zone),
       });
       setSuccess(
-        "HR zones saved. STRIDE will refresh load and zone metrics on next read."
+        "HR zones disimpan. STRIDE akan memperbarui beban dan metrik zona pada pembacaan berikutnya."
       );
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Couldn’t save HR zones.");
+      setFormError(err instanceof Error ? err.message : "Tidak dapat menyimpan HR zones.");
     } finally {
       setSaving(false);
     }
@@ -156,17 +156,17 @@ export function HrZonesEditor() {
         <Badge>BPM</Badge>
       </div>
       <p className="text-sm text-[var(--muted)]">
-        Used by training load, zone distribution, Coach, and Training Decision.
-        Bounds stay as you set them — STRIDE does not invent zones from age or
-        max HR.
+        Digunakan oleh beban latihan, distribusi zona, Coach, dan Keputusan
+        Latihan. Batas tetap sesuai pengaturan Anda — STRIDE tidak membuat zona
+        berdasarkan usia atau HR maksimum.
       </p>
 
-      {loading ? <LoadingState label="Loading HR zones…" /> : null}
+      {loading ? <LoadingState label="Memuat HR zones…" /> : null}
       {loadError ? (
         <div className="mt-3 space-y-2">
           <ErrorState message={loadError} />
           <Button type="button" variant="ghost" onClick={() => void load()}>
-            Retry
+            Coba lagi
           </Button>
         </div>
       ) : null}
@@ -174,7 +174,7 @@ export function HrZonesEditor() {
       {draft && !loading ? (
         <form className="mt-4 space-y-4" onSubmit={save}>
           <label className="block space-y-1 text-sm">
-            <span className="text-[var(--muted)]">Method</span>
+            <span className="text-[var(--muted)]">Metode</span>
             <Select
               value={draft.method}
               disabled={saving}
@@ -187,16 +187,16 @@ export function HrZonesEditor() {
                 });
               }}
             >
-              <option value="custom">Custom bounds</option>
-              <option value="max_hr">Max HR reference</option>
-              <option value="heart_rate_reserve">Heart-rate reserve</option>
+              <option value="custom">Batas khusus</option>
+              <option value="max_hr">Referensi HR maksimum</option>
+              <option value="heart_rate_reserve">Cadangan detak jantung</option>
             </Select>
           </label>
 
           {draft.method !== "custom" ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-sm">
-                <span className="text-[var(--muted)]">Max HR (BPM)</span>
+                <span className="text-[var(--muted)]">HR maksimum (BPM)</span>
                 <Input
                   type="number"
                   min={1}
@@ -217,7 +217,7 @@ export function HrZonesEditor() {
               </label>
               {draft.method === "heart_rate_reserve" ? (
                 <label className="block space-y-1 text-sm">
-                  <span className="text-[var(--muted)]">Resting HR (BPM)</span>
+                  <span className="text-[var(--muted)]">HR istirahat (BPM)</span>
                   <Input
                     type="number"
                     min={1}
@@ -246,7 +246,7 @@ export function HrZonesEditor() {
                 key={z.zone}
                 className="rounded-[1rem] border border-[var(--border)] px-3 py-3"
               >
-                <p className="section-label">Zone {z.zone}</p>
+                <p className="section-label">Zona {z.zone}</p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-3">
                   <label className="block space-y-1 text-sm sm:col-span-1">
                     <span className="text-[var(--muted)]">Label</span>
@@ -259,7 +259,7 @@ export function HrZonesEditor() {
                     />
                   </label>
                   <label className="block space-y-1 text-sm">
-                    <span className="text-[var(--muted)]">Min BPM</span>
+                    <span className="text-[var(--muted)]">BPM minimum</span>
                     <Input
                       type="number"
                       min={1}
@@ -276,7 +276,7 @@ export function HrZonesEditor() {
                     />
                   </label>
                   <label className="block space-y-1 text-sm">
-                    <span className="text-[var(--muted)]">Max BPM</span>
+                    <span className="text-[var(--muted)]">BPM maksimum</span>
                     <Input
                       type="number"
                       min={1}
@@ -309,7 +309,7 @@ export function HrZonesEditor() {
           ) : null}
 
           <Button type="submit" disabled={saving}>
-            {saving ? "Saving…" : "Save HR zones"}
+            {saving ? "Menyimpan…" : "Simpan HR zones"}
           </Button>
         </form>
       ) : null}

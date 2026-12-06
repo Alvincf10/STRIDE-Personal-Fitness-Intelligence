@@ -11,20 +11,20 @@ import { Button } from "@/components/shared/ui";
 
 /** FR-MOB-008 — five primary tabs on mobile. */
 const PRIMARY = [
-  { href: "/home", label: "Home", short: "Home" },
-  { href: "/activities", label: "Activities", short: "Runs" },
-  { href: "/performance", label: "Performance", short: "Perf" },
+  { href: "/home", label: "Beranda", short: "Home" },
+  { href: "/activities", label: "Aktivitas", short: "Lari" },
+  { href: "/performance", label: "Performa", short: "Perf" },
   { href: "/coach", label: "Coach", short: "Coach" },
 ] as const;
 
 const MORE = [
-  { href: "/recovery", label: "Recovery" },
+  { href: "/recovery", label: "Pemulihan" },
   { href: "/ai-coach", label: "AI Coach" },
-  { href: "/weekly-review", label: "Weekly Review" },
-  { href: "/goals-races", label: "Goals & Races" },
-  { href: "/journey", label: "My Journey" },
-  { href: "/data-quality", label: "Data Quality" },
-  { href: "/settings", label: "Settings & Garmin" },
+  { href: "/weekly-review", label: "Ulasan Mingguan" },
+  { href: "/goals-races", label: "Target & Race" },
+  { href: "/journey", label: "Perjalanan Saya" },
+  { href: "/data-quality", label: "Kualitas Data" },
+  { href: "/settings", label: "Pengaturan & Garmin" },
 ] as const;
 
 function isActive(pathname: string, href: string) {
@@ -70,7 +70,7 @@ export function MobileNav() {
         <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <Link
             href="/home"
-            aria-label="STRIDE home"
+            aria-label="Beranda STRIDE"
             className="inline-flex min-h-11 min-w-11 items-center"
           >
             <BrandLogo variant="mark" className="h-9 w-9" />
@@ -81,9 +81,9 @@ export function MobileNav() {
           <Link
             href="/settings"
             className="pressable inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 text-[11px] font-semibold text-[var(--muted)]"
-            aria-label="Settings and Garmin"
+            aria-label="Pengaturan dan Garmin"
           >
-            Settings
+            Atur
           </Link>
         </div>
       </header>
@@ -91,7 +91,7 @@ export function MobileNav() {
       <nav
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md md:hidden"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
-        aria-label="Primary"
+        aria-label="Utama"
       >
         <div className="grid grid-cols-5 gap-1 px-2 pt-2">
           {PRIMARY.map((item) => {
@@ -126,7 +126,7 @@ export function MobileNav() {
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
           >
-            More
+            Lainnya
           </button>
         </div>
       </nav>
@@ -136,7 +136,7 @@ export function MobileNav() {
           <button
             type="button"
             className="absolute inset-0 bg-black/55"
-            aria-label="Close menu"
+            aria-label="Tutup menu"
             onClick={() => setMoreOpen(false)}
           />
           <div
@@ -147,10 +147,10 @@ export function MobileNav() {
           >
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[var(--border)]" />
             <h2 id={titleId} className="text-lg font-bold tracking-tight">
-              More
+              Lainnya
             </h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Recovery, AI Coach, goals, journey, and Garmin settings.
+              Pemulihan, AI Coach, target, perjalanan, dan pengaturan Garmin.
             </p>
             <ul className="mt-4 space-y-2">
               {MORE.map((item) => {
@@ -176,7 +176,7 @@ export function MobileNav() {
             </ul>
             <div className="mt-4">
               <Button variant="ghost" className="w-full" onClick={logout}>
-                Sign out
+                Keluar
               </Button>
             </div>
           </div>

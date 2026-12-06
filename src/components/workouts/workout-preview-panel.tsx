@@ -74,7 +74,7 @@ function formatStepDuration(step: WorkoutStep) {
 }
 
 function formatTarget(target: StepTarget | null) {
-  if (!target) return "Open";
+  if (!target) return "Bebas";
   if (target.type === "pace") {
     return `${formatPace(target.min)}–${formatPace(target.max)}`;
   }
@@ -82,9 +82,24 @@ function formatTarget(target: StepTarget | null) {
     return `${target.min}–${target.max} bpm`;
   }
   if (target.type === "hr_zone") {
-    return `Zone ${target.zone}`;
+    return `Zona ${target.zone}`;
   }
-  return "Open";
+  return "Bebas";
+}
+
+function uiLabel(value: string) {
+  const labels: Record<string, string> = {
+    sufficient: "cukup",
+    limited: "terbatas",
+    insufficient: "belum cukup",
+    warmup: "pemanasan",
+    cooldown: "pendinginan",
+    repeat: "pengulangan",
+    run: "lari",
+    recovery: "pemulihan",
+    rest: "istirahat",
+  };
+  return labels[value] ?? value.replaceAll("_", " ");
 }
 
 function StepList({ steps, depth = 0 }: { steps: WorkoutStep[]; depth?: number }) {
@@ -94,7 +109,7 @@ function StepList({ steps, depth = 0 }: { steps: WorkoutStep[]; depth?: number }
         <li key={`${step.type}-${index}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="font-semibold capitalize">
-              {step.instruction ?? step.type.replaceAll("_", " ")}
+              {step.instruction ?? uiLabel(step.type)}
             </span>
             <span className="metric-figure text-xs text-[var(--muted)]">
               {formatStepDuration(step)} · {formatTarget(step.target)}
@@ -137,7 +152,7 @@ export function WorkoutPreviewPanel(props: {
         if (!cancelled) setPreview(data);
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load workout");
+          setError(e instanceof Error ? e.message : "Gagal memuat latihan");
         }
       }
     })();
@@ -157,7 +172,7 @@ export function WorkoutPreviewPanel(props: {
       });
       setSavedId(created._id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Save failed");
+      setError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setBusy(false);
     }
@@ -174,10 +189,10 @@ export function WorkoutPreviewPanel(props: {
       );
       setSyncNote(
         result.message ??
-          "Garmin workout push is blocked on Personal API."
+          "Pengiriman latihan ke Garmin diblokir pada Personal API."
       );
     } catch (e) {
-      setSyncNote(e instanceof Error ? e.message : "Sync failed");
+      setSyncNote(e instanceof Error ? e.message : "Sinkronisasi gagal");
     } finally {
       setBusy(false);
     }
@@ -202,10 +217,10 @@ export function WorkoutPreviewPanel(props: {
       a.click();
       URL.revokeObjectURL(url);
       setExportNote(
-        "Exported stride.workout.v1 JSON — Personal API write remains blocked."
+        "JSON stride.workout.v1 berhasil diekspor — penulisan Personal API tetap diblokir."
       );
     } catch (e) {
-      setExportNote(e instanceof Error ? e.message : "Export failed");
+      setExportNote(e instanceof Error ? e.message : "Ekspor gagal");
     } finally {
       setBusy(false);
     }
@@ -215,20 +230,20 @@ export function WorkoutPreviewPanel(props: {
     <Panel className="mt-4 border-[var(--accent)]/40">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="section-label">Structured workout</p>
+          <p className="section-label">Latihan terstruktur</p>
           <h3 className="mt-1 text-lg font-bold">
             {preview?.name ?? `${props.workoutType} · ${props.sessionDate}`}
           </h3>
         </div>
         <Button variant="ghost" onClick={props.onClose}>
-          Close
+          Tutup
         </Button>
       </div>
 
       {error ? (
         <p className="mt-3 text-sm text-[var(--danger)]">{error}</p>
       ) : null}
-      {!preview && !error ? <LoadingState label="Building workout…" /> : null}
+      {!preview && !error ? <LoadingState label="Menyusun latihan…" /> : null}
 
       {preview ? (
         <>
@@ -239,17 +254,17 @@ export function WorkoutPreviewPanel(props: {
               }
             >
               {preview.prescription.decisionGate.allowed
-                ? "Decision OK"
-                : "Decision blocked"}
+                ? "Keputusan disetujui"
+                : "Keputusan diblokir"}
             </Badge>
-            <Badge>{preview.prescription.dataSufficiency} evidence</Badge>
+            <Badge>Data {uiLabel(preview.prescription.dataSufficiency)}</Badge>
             {preview.prescription.pace.available ? (
               <Badge tone="accent">
                 Pace {formatPace(preview.prescription.pace.minSecPerKm)}–
                 {formatPace(preview.prescription.pace.maxSecPerKm)}
               </Badge>
             ) : (
-              <Badge tone="warning">Pace unavailable</Badge>
+              <Badge tone="warning">Pace tidak tersedia</Badge>
             )}
             {preview.prescription.heartRate.available ? (
               <Badge>
@@ -261,7 +276,7 @@ export function WorkoutPreviewPanel(props: {
                   : ""}
               </Badge>
             ) : (
-              <Badge tone="warning">HR unavailable</Badge>
+              <Badge tone="warning">HR tidak tersedia</Badge>
             )}
           </div>
 
@@ -285,21 +300,21 @@ export function WorkoutPreviewPanel(props: {
 
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => void save()} disabled={busy || !!savedId}>
-              {savedId ? "Saved" : busy ? "Saving…" : "Save workout"}
+              {savedId ? "Tersimpan" : busy ? "Menyimpan…" : "Simpan latihan"}
             </Button>
             <Button
               variant="ghost"
               onClick={() => void syncGarmin()}
               disabled={busy || !savedId}
             >
-              Sync to Garmin
+              Sinkronkan ke Garmin
             </Button>
             <Button
               variant="ghost"
               onClick={() => void exportWorkout()}
               disabled={busy || !savedId}
             >
-              Export JSON
+              Ekspor JSON
             </Button>
           </div>
           {syncNote ? (
@@ -310,8 +325,8 @@ export function WorkoutPreviewPanel(props: {
           ) : null}
           {!syncNote && !exportNote ? (
             <p className="mt-2 text-xs text-[var(--muted)]">
-              Garmin push is blocked on Personal API. Export JSON for manual
-              import; save still stores the structured workout in STRIDE.
+              Pengiriman ke Garmin diblokir pada Personal API. Ekspor JSON untuk impor
+              manual; penyimpanan tetap menyimpan latihan terstruktur di STRIDE.
             </p>
           ) : null}
         </>

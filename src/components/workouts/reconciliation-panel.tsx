@@ -25,6 +25,17 @@ type ReconciliationRow = {
   candidateActivityIds?: string[];
 };
 
+function statusLabel(status: string) {
+  const labels: Record<string, string> = {
+    completed: "selesai",
+    missed: "terlewat",
+    rejected: "ditolak",
+    matched: "cocok",
+    needs_review: "perlu ditinjau",
+  };
+  return labels[status] ?? status.replaceAll("_", " ");
+}
+
 export function ReconciliationPanel() {
   const [rows, setRows] = useState<ReconciliationRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +53,7 @@ export function ReconciliationPanel() {
       );
       setRows(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load");
+      setError(e instanceof Error ? e.message : "Gagal memuat");
     } finally {
       setLoading(false);
     }
@@ -63,11 +74,11 @@ export function ReconciliationPanel() {
         missed: number;
       }>("/api/v1/reconciliation/historical", "POST", {});
       setScanNote(
-        `Scanned ${result.scannedSessions} sessions · ${result.completed} completed · ${result.needsReview} need review · ${result.missed} missed`
+        `Memindai ${result.scannedSessions} sesi · ${result.completed} selesai · ${result.needsReview} perlu ditinjau · ${result.missed} terlewat`
       );
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Scan failed");
+      setError(e instanceof Error ? e.message : "Pemindaian gagal");
     } finally {
       setBusy(null);
     }
@@ -81,7 +92,7 @@ export function ReconciliationPanel() {
       });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Confirm failed");
+      setError(e instanceof Error ? e.message : "Konfirmasi gagal");
     } finally {
       setBusy(null);
     }
@@ -93,7 +104,7 @@ export function ReconciliationPanel() {
       await apiSend(`/api/v1/reconciliation/${id}/reject`, "POST", {});
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Reject failed");
+      setError(e instanceof Error ? e.message : "Penolakan gagal");
     } finally {
       setBusy(null);
     }
@@ -106,15 +117,15 @@ export function ReconciliationPanel() {
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="section-label">Activity reconciliation</p>
-          <h2 className="mt-1 text-xl font-bold">Plan vs Garmin runs</h2>
+          <p className="section-label">Rekonsiliasi aktivitas</p>
+          <h2 className="mt-1 text-xl font-bold">Rencana vs lari Garmin</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Matches synced activities to planned sessions without changing Garmin
-            data.
+            Mencocokkan aktivitas tersinkronisasi dengan sesi terencana tanpa mengubah
+            data Garmin.
           </p>
         </div>
         <Button onClick={() => void runHistorical()} disabled={busy === "scan"}>
-          {busy === "scan" ? "Scanning…" : "Scan history"}
+          {busy === "scan" ? "Memindai…" : "Pindai riwayat"}
         </Button>
       </div>
 
@@ -124,29 +135,29 @@ export function ReconciliationPanel() {
       {error ? (
         <p className="mt-3 text-sm text-[var(--danger)]">{error}</p>
       ) : null}
-      {loading ? <LoadingState label="Loading reconciliation…" /> : null}
+      {loading ? <LoadingState label="Memuat rekonsiliasi…" /> : null}
 
       {!loading && review.length === 0 && recent.length === 0 ? (
         <p className="mt-4 text-sm text-[var(--muted)]">
-          No reconciliation records yet. Save workouts or run a history scan.
+          Belum ada catatan rekonsiliasi. Simpan latihan atau pindai riwayat.
         </p>
       ) : null}
 
       {review.length ? (
         <div className="mt-4 space-y-3">
-          <h3 className="text-sm font-bold">Needs review</h3>
+          <h3 className="text-sm font-bold">Perlu ditinjau</h3>
           {review.map((row) => (
             <div
               key={row._id}
               className="rounded-[1rem] border border-[var(--warning)]/40 bg-[var(--surface)]/60 p-3"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="warning">needs review</Badge>
+                <Badge tone="warning">perlu ditinjau</Badge>
                 <span className="text-sm font-semibold">
                   {row.sessionDate} · {row.plannedType.replaceAll("_", " ")}
                 </span>
                 <span className="metric-figure text-xs text-[var(--muted)]">
-                  confidence {(row.confidence * 100).toFixed(0)}%
+                  keyakinan {(row.confidence * 100).toFixed(0)}%
                 </span>
               </div>
               {row.evaluation?.insight ? (
@@ -155,8 +166,8 @@ export function ReconciliationPanel() {
                 </p>
               ) : (
                 <p className="mt-2 text-sm text-[var(--muted)]">
-                  Ambiguous or weak match — confirm only if this run completes the
-                  session.
+                  Kecocokan ambigu atau lemah — konfirmasi hanya jika lari ini menyelesaikan
+                  sesi tersebut.
                 </p>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
@@ -164,14 +175,14 @@ export function ReconciliationPanel() {
                   disabled={busy === row._id || !row.activityId}
                   onClick={() => void confirm(row._id, row.activityId)}
                 >
-                  Confirm match
+                  Konfirmasi kecocokan
                 </Button>
                 <Button
                   variant="ghost"
                   disabled={busy === row._id}
                   onClick={() => void reject(row._id)}
                 >
-                  Reject
+                  Tolak
                 </Button>
               </div>
             </div>
@@ -181,7 +192,7 @@ export function ReconciliationPanel() {
 
       {recent.length ? (
         <div className="mt-6 space-y-2">
-          <h3 className="text-sm font-bold">Recent</h3>
+          <h3 className="text-sm font-bold">Terbaru</h3>
           {recent.map((row) => (
             <div
               key={row._id}
@@ -197,15 +208,18 @@ export function ReconciliationPanel() {
                         : "neutral"
                   }
                 >
-                  {row.status}
+                  {statusLabel(row.status)}
                 </Badge>
                 <span>
                   {row.sessionDate} · {row.plannedType.replaceAll("_", " ")}
                 </span>
               </div>
               <span className="text-xs text-[var(--muted)]">
-                {row.evaluation?.status?.replaceAll("_", " ") ??
-                  row.matchingMethod}
+                {row.evaluation?.status
+                  ? statusLabel(row.evaluation.status)
+                  : row.matchingMethod
+                    ? statusLabel(row.matchingMethod)
+                    : null}
               </span>
             </div>
           ))}

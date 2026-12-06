@@ -104,20 +104,73 @@ type DecisionHistoryItem = {
 };
 
 const EVIDENCE_LABELS: Record<string, string> = {
-  recoveryStatus: "Recovery status",
-  currentWeekKm: "This week",
-  previousWeekKm: "Last week",
-  daysSinceLastRun: "Days since last run",
-  ranToday: "Already ran today",
-  weeklyDistanceBaselineKm: "Your weekly baseline",
-  currentKm: "This week",
-  previousKm: "Last week",
-  changePercent: "Week-over-week change",
-  formScore: "Form (CTL−ATL)",
-  zone2Percent14d: "Zone 2 share (14d)",
+  recoveryStatus: "Status pemulihan",
+  currentWeekKm: "Minggu ini",
+  previousWeekKm: "Minggu lalu",
+  daysSinceLastRun: "Hari sejak lari terakhir",
+  ranToday: "Sudah berlari hari ini",
+  weeklyDistanceBaselineKm: "Baseline mingguan Anda",
+  currentKm: "Minggu ini",
+  previousKm: "Minggu lalu",
+  changePercent: "Perubahan dari minggu ke minggu",
+  formScore: "Kondisi (CTL−ATL)",
+  zone2Percent14d: "Proporsi Zona 2 (14 hari)",
 };
 
 const SKIP_EVIDENCE = new Set(["currentKm", "previousKm"]); // duplicates of week totals
+
+const RECOMMENDATION_LABELS: Record<string, string> = {
+  REST: "Istirahat",
+  RECOVERY: "Pemulihan",
+  EASY_RUN: "Lari ringan",
+  LONG_RUN: "Lari jarak jauh",
+  TEMPO: "Tempo",
+  INTERVAL: "Interval",
+  CROSS_TRAIN: "Latihan silang",
+  NO_RECOMMENDATION: "Tidak ada rekomendasi",
+};
+
+const TRAINING_COPY: Record<string, string> = {
+  "Rest or very easy spin": "Istirahat atau lakukan kayuhan sangat ringan",
+  "Keep it easy today": "Berlatih ringan hari ini",
+  "Recovery indicators need attention relative to your personal baselines. Prefer rest or an easy Zone 2 session.":
+    "Indikator pemulihan perlu diperhatikan dibandingkan baseline pribadi Anda. Utamakan istirahat atau sesi Zona 2 yang ringan.",
+  "Load says ease off": "Beban menunjukkan Anda perlu mengurangi intensitas",
+  "STRIDE form (chronic − acute) is quite negative. Keep today easy or rest so fatigue can settle.":
+    "Kondisi STRIDE (kronis − akut) cukup negatif. Berlatih ringan atau istirahat hari ini agar kelelahan mereda.",
+  "You already trained today": "Anda sudah berlatih hari ini",
+  "A run is already logged for today. Focus on fueling and sleep unless your plan explicitly stacks sessions.":
+    "Aktivitas lari sudah tercatat hari ini. Fokus pada asupan energi dan tidur, kecuali rencana Anda secara khusus menjadwalkan sesi beruntun.",
+  "Easy volume day": "Hari volume ringan",
+  "Weekly volume rose past the review threshold versus last week. Keep intensity controlled.":
+    "Volume mingguan meningkat melampaui ambang tinjauan dibandingkan minggu lalu. Jaga intensitas tetap terkendali.",
+  "Rebuild Zone 2 share": "Bangun kembali proporsi Zona 2",
+  "Recent zone summaries show limited Zone 2 time. Prioritize conversational aerobic work today.":
+    "Ringkasan zona terbaru menunjukkan waktu Zona 2 yang terbatas. Utamakan latihan aerobik dengan intensitas percakapan hari ini.",
+  "Ease back in": "Mulai kembali secara bertahap",
+  "A few days since the last run. An easy aerobic session rebuilds consistency without stacking load.":
+    "Sudah beberapa hari sejak lari terakhir. Sesi aerobik ringan membangun kembali konsistensi tanpa menumpuk beban.",
+  "Long run window": "Waktu untuk lari jarak jauh",
+  "Weekend slot favors aerobic endurance. Keep most of the run conversational.":
+    "Akhir pekan cocok untuk melatih daya tahan aerobik. Pertahankan sebagian besar lari pada intensitas percakapan.",
+  "Optional tempo stimulus": "Stimulus tempo opsional",
+  "Recovery and STRIDE form look stable enough for a short tempo block. Optional, not required.":
+    "Pemulihan dan kondisi STRIDE tampak cukup stabil untuk blok tempo singkat. Sesi ini opsional, bukan wajib.",
+  "Steady easy run": "Lari ringan stabil",
+  "Default aerobic day. Stay mostly in Zone 2 and leave room for the week ahead.":
+    "Hari aerobik standar. Berlatih terutama di Zona 2 dan sisakan kapasitas untuk minggu ini.",
+  "No recommendation": "Tidak ada rekomendasi",
+  "Fix data quality blockers before STRIDE can recommend a session.":
+    "Atasi kendala kualitas data sebelum STRIDE dapat merekomendasikan sesi.",
+};
+
+function localizeTrainingCopy(value: string) {
+  return TRAINING_COPY[value] ?? value;
+}
+
+function recommendationLabel(value: string) {
+  return RECOMMENDATION_LABELS[value] ?? workoutLabel(value);
+}
 
 function formatEvidenceValue(
   metric: string,
@@ -125,14 +178,14 @@ function formatEvidenceValue(
   unit?: string
 ) {
   if (metric === "ranToday") {
-    return value === "yes" ? "Yes" : "No";
+    return value === "yes" ? "Ya" : "Tidak";
   }
   if (metric === "recoveryStatus") {
     return String(value).replaceAll("_", " ");
   }
   if (metric === "changePercent" && typeof value === "number") {
     if (!Number.isFinite(value) || Math.abs(value) > 500) {
-      return "n/a (last week too small to compare)";
+      return "tidak tersedia (minggu lalu terlalu kecil untuk dibandingkan)";
     }
     return `${value > 0 ? "+" : ""}${value.toFixed(0)}%`;
   }
@@ -140,7 +193,7 @@ function formatEvidenceValue(
     return `${value.toFixed(1)} km`;
   }
   if (typeof value === "number" && unit === "days") {
-    return `${value} day${value === 1 ? "" : "s"}`;
+    return `${value} hari`;
   }
   return `${value}${unit ? ` ${unit}` : ""}`;
 }
@@ -148,32 +201,43 @@ function formatEvidenceValue(
 function evalLabel(evaluation: string) {
   switch (evaluation) {
     case "matched":
-      return "On plan";
+      return "Sesuai rencana";
     case "missed":
-      return "Missed";
+      return "Terlewat";
     case "rest_kept":
-      return "Rest kept";
+      return "Tetap istirahat";
     case "unplanned":
-      return "Extra run";
+      return "Lari tambahan";
     default:
       return evaluation.replaceAll("_", " ");
   }
 }
 
 function workoutLabel(type: string) {
-  return type.replaceAll("_", " ");
+  const labels: Record<string, string> = {
+    rest: "istirahat",
+    recovery: "pemulihan",
+    easy: "lari ringan",
+    easy_run: "lari ringan",
+    long_run: "lari jarak jauh",
+    tempo: "tempo",
+    interval: "interval",
+    intervals: "interval",
+    cross_train: "latihan silang",
+  };
+  return labels[type.toLowerCase()] ?? type.replaceAll("_", " ");
 }
 
 function outcomeLabel(status?: string) {
   switch (status) {
     case "followed":
-      return "Followed";
+      return "Diikuti";
     case "modified":
-      return "Modified";
+      return "Diubah";
     case "skipped":
-      return "Skipped";
+      return "Dilewati";
     case "not_applicable":
-      return "N/A";
+      return "Tidak berlaku";
     default:
       return null;
   }
@@ -212,7 +276,7 @@ export default function CoachPage() {
     } catch (err) {
       setHistory(null);
       setHistoryError(
-        err instanceof Error ? err.message : "Failed to load decision history"
+        err instanceof Error ? err.message : "Gagal memuat riwayat keputusan"
       );
       return false;
     } finally {
@@ -233,13 +297,13 @@ export default function CoachPage() {
       if (historyOk) {
         setOutcomeFeedback({
           tone: "success",
-          message: "Feedback saved.",
+          message: "Masukan tersimpan.",
         });
       } else {
         setOutcomeFeedback({
           tone: "info",
           message:
-            "Feedback saved, but decision history didn’t refresh. Try Reload history.",
+            "Masukan tersimpan, tetapi riwayat keputusan belum diperbarui. Coba Muat ulang riwayat.",
         });
       }
     } catch (err) {
@@ -248,7 +312,7 @@ export default function CoachPage() {
         message:
           err instanceof Error
             ? err.message
-            : "Couldn’t save feedback. Try again.",
+            : "Masukan tidak dapat disimpan. Coba lagi.",
       });
     } finally {
       setOutcomeSaving(false);
@@ -266,7 +330,7 @@ export default function CoachPage() {
       setData(calendar);
       setDecision(trainingDecision);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load coach");
+      setError(err instanceof Error ? err.message : "Gagal memuat Coach");
     } finally {
       setLoading(false);
     }
@@ -284,7 +348,7 @@ export default function CoachPage() {
       await apiSend("/api/v1/training-decision/recalculate", "POST", {});
       await Promise.all([load(), loadHistory()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Evaluation failed");
+      setError(err instanceof Error ? err.message : "Evaluasi gagal");
     } finally {
       setBusy(false);
     }
@@ -298,11 +362,11 @@ export default function CoachPage() {
     <div>
       <PageHeader
         eyebrow="Coach"
-        title="Today's training decision"
-        description="One primary recommendation from recovery, load, plan, and data quality. Not medical advice."
+        title="Keputusan latihan hari ini"
+        description="Satu rekomendasi utama berdasarkan pemulihan, beban, rencana, dan kualitas data. Bukan saran medis."
         actions={
           <Button onClick={refreshRules} disabled={busy}>
-            {busy ? "Refreshing…" : "Refresh"}
+            {busy ? "Memperbarui…" : "Perbarui"}
           </Button>
         }
       />
@@ -314,7 +378,9 @@ export default function CoachPage() {
           <Panel hero>
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="accent">
-                {decision?.recommendation ??
+                {decision
+                  ? recommendationLabel(decision.recommendation)
+                  :
                   workoutLabel(suggestion.workoutType)}
               </Badge>
               {decision ? (
@@ -327,7 +393,13 @@ export default function CoachPage() {
                         : "warning"
                   }
                 >
-                  {decision.status}
+                  {decision.status === "READY"
+                    ? "SIAP"
+                    : decision.status === "INSUFFICIENT_DATA"
+                      ? "DATA TIDAK CUKUP"
+                      : decision.status === "BLOCKED"
+                        ? "DIBLOKIR"
+                        : "DIUBAH"}
                 </Badge>
               ) : null}
               <Badge
@@ -338,33 +410,33 @@ export default function CoachPage() {
                 }
               >
                 {suggestion.dataSufficiency === "sufficient"
-                  ? "Enough data"
-                  : "Thin data"}
+                  ? "Data cukup"
+                  : "Data terbatas"}
               </Badge>
               <Badge>
                 {suggestion.confidence === "high"
-                  ? "High confidence"
+                  ? "Keyakinan tinggi"
                   : suggestion.confidence === "medium"
-                    ? "Medium confidence"
-                    : "Low confidence"}
+                    ? "Keyakinan sedang"
+                    : "Keyakinan rendah"}
               </Badge>
-              <Badge>Rule {suggestion.ruleId}</Badge>
+              <Badge>Aturan {suggestion.ruleId}</Badge>
               {decision ? (
-                <Badge>decision v{decision.ruleVersion}</Badge>
+                <Badge>keputusan v{decision.ruleVersion}</Badge>
               ) : null}
-              {suggestion.safety ? <Badge tone="warning">safety</Badge> : null}
+              {suggestion.safety ? <Badge tone="warning">keselamatan</Badge> : null}
             </div>
 
             <h2 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">
-              {suggestion.title}
+              {localizeTrainingCopy(suggestion.title)}
             </h2>
             <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--muted)]">
-              {suggestion.description}
+              {localizeTrainingCopy(suggestion.description)}
             </p>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
               <div className="rounded-[1.1rem] border border-[var(--border)] bg-[var(--ink)]/35 px-4 py-4">
-                <p className="section-label">Distance</p>
+                <p className="section-label">Jarak</p>
                 <p className="metric-figure mt-2 text-2xl font-extrabold text-[var(--accent)]">
                   {suggestion.suggestedDistanceKm
                     ? `${suggestion.suggestedDistanceKm.min}–${suggestion.suggestedDistanceKm.max} km`
@@ -372,7 +444,7 @@ export default function CoachPage() {
                 </p>
               </div>
               <div className="rounded-[1.1rem] border border-[var(--border)] bg-[var(--ink)]/35 px-4 py-4">
-                <p className="section-label">Duration</p>
+                <p className="section-label">Durasi</p>
                 <p className="metric-figure mt-2 text-2xl font-extrabold">
                   {suggestion.suggestedDurationMinutes
                     ? `${suggestion.suggestedDurationMinutes.min}–${suggestion.suggestedDurationMinutes.max} min`
@@ -380,7 +452,7 @@ export default function CoachPage() {
                 </p>
               </div>
               <div className="rounded-[1.1rem] border border-[var(--border)] bg-[var(--ink)]/35 px-4 py-4">
-                <p className="section-label">Effort</p>
+                <p className="section-label">Intensitas</p>
                 <p className="metric-figure mt-2 text-2xl font-extrabold">
                   {suggestion.suggestedZone ?? "—"}
                 </p>
@@ -388,7 +460,7 @@ export default function CoachPage() {
             </div>
 
             <div className="mt-6">
-              <p className="section-label">Why this suggestion</p>
+              <p className="section-label">Alasan saran ini</p>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {evidenceRows.map((e, idx) => (
                   <li
@@ -405,57 +477,57 @@ export default function CoachPage() {
                 ))}
               </ul>
               <p className="mt-3 text-xs text-[var(--muted)]">
-                Rule {suggestion.ruleId}
+                Aturan {suggestion.ruleId}
                 {suggestion.priority != null
-                  ? ` · priority ${suggestion.priority}`
+                  ? ` · prioritas ${suggestion.priority}`
                   : ""}
-                {suggestion.safety ? " · safety" : ""}
+                {suggestion.safety ? " · keselamatan" : ""}
                 {decision
-                  ? ` · calc ${decision.calculationVersion}`
+                  ? ` · kalkulasi ${decision.calculationVersion}`
                   : ""}
               </p>
               {decision?.conflicts?.length ? (
                 <ul className="mt-3 space-y-1 text-sm text-[var(--muted)]">
                   {decision.conflicts.map((c) => (
-                    <li key={c.code}>Conflict: {c.message}</li>
+                    <li key={c.code}>Konflik: {c.message}</li>
                   ))}
                 </ul>
               ) : null}
               {decision?.allowedAlternatives?.length ? (
                 <p className="mt-3 text-xs text-[var(--muted)]">
-                  Allowed alternatives:{" "}
-                  {decision.allowedAlternatives.join(", ")}
+                  Alternatif yang diizinkan:{" "}
+                  {decision.allowedAlternatives.map(recommendationLabel).join(", ")}
                 </p>
               ) : null}
               {decision?.blockedOptions?.length ? (
                 <p className="mt-1 text-xs text-[var(--warning)]">
-                  Blocked: {decision.blockedOptions.join(", ")}
+                  Diblokir: {decision.blockedOptions.map(recommendationLabel).join(", ")}
                 </p>
               ) : null}
               {decision?.status === "INSUFFICIENT_DATA" ? (
                 <div className="mt-4">
                   <EmptyState
-                    title="Decision blocked by data quality"
-                    body="STRIDE will not pretend a session is valid. Fix blockers in Data Quality, then refresh."
+                    title="Keputusan diblokir oleh kualitas data"
+                    body="STRIDE tidak akan menganggap sesi valid tanpa dasar. Atasi kendala di Kualitas Data, lalu perbarui."
                   />
                   <Link
                     href="/data-quality"
                     className="mt-3 inline-block text-sm text-[var(--accent)] underline-offset-2 hover:underline"
                   >
-                    Open Data Quality
+                    Buka Kualitas Data
                   </Link>
                 </div>
               ) : (
                 <div className="mt-4 flex flex-wrap gap-2">
                   <p className="w-full text-xs text-[var(--muted)]">
-                    How did today go? (optional feedback — does not change rules)
+                    Bagaimana latihan hari ini? (masukan opsional — tidak mengubah aturan)
                   </p>
                   {(
                     [
-                      ["followed", "Followed"],
-                      ["modified", "Modified"],
-                      ["skipped", "Skipped"],
-                      ["not_applicable", "N/A"],
+                      ["followed", "Diikuti"],
+                      ["modified", "Diubah"],
+                      ["skipped", "Dilewati"],
+                      ["not_applicable", "Tidak berlaku"],
                     ] as const
                   ).map(([status, label]) => (
                     <Button
@@ -470,7 +542,7 @@ export default function CoachPage() {
                       }}
                     >
                       {outcomeSaving && selectedOutcome === status
-                        ? "Saving…"
+                        ? "Menyimpan…"
                         : label}
                     </Button>
                   ))}
@@ -497,7 +569,7 @@ export default function CoachPage() {
                               void saveOutcome(selectedOutcome);
                             }}
                           >
-                            Retry
+                            Coba lagi
                           </button>
                         </>
                       ) : null}
@@ -513,13 +585,13 @@ export default function CoachPage() {
                                 if (ok) {
                                   setOutcomeFeedback({
                                     tone: "success",
-                                    message: "Feedback saved.",
+                                    message: "Masukan tersimpan.",
                                   });
                                 }
                               });
                             }}
                           >
-                            Reload history
+                            Muat ulang riwayat
                           </button>
                         </>
                       ) : null}
@@ -531,14 +603,14 @@ export default function CoachPage() {
           </Panel>
 
           <Panel>
-            <h2 className="text-lg font-bold">This week</h2>
+            <h2 className="text-lg font-bold">Minggu ini</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Planned day vs what you actually ran.
+              Rencana harian dibandingkan dengan lari yang benar-benar dilakukan.
             </p>
             {data?.evaluationSummary ? (
               <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-[1rem] border border-[var(--border)] px-4 py-3">
-                  <p className="section-label">Adherence</p>
+                  <p className="section-label">Kepatuhan</p>
                   <p className="metric-figure mt-1 text-2xl font-extrabold text-[var(--accent)]">
                     {data.evaluationSummary.adherencePct == null
                       ? "—"
@@ -546,19 +618,19 @@ export default function CoachPage() {
                   </p>
                 </div>
                 <div className="rounded-[1rem] border border-[var(--border)] px-4 py-3">
-                  <p className="section-label">On plan</p>
+                  <p className="section-label">Sesuai rencana</p>
                   <p className="metric-figure mt-1 text-2xl font-extrabold">
                     {data.evaluationSummary.matched}
                   </p>
                 </div>
                 <div className="rounded-[1rem] border border-[var(--border)] px-4 py-3">
-                  <p className="section-label">Missed</p>
+                  <p className="section-label">Terlewat</p>
                   <p className="metric-figure mt-1 text-2xl font-extrabold">
                     {data.evaluationSummary.missed}
                   </p>
                 </div>
                 <div className="rounded-[1rem] border border-[var(--border)] px-4 py-3">
-                  <p className="section-label">Rest kept</p>
+                  <p className="section-label">Tetap istirahat</p>
                   <p className="metric-figure mt-1 text-2xl font-extrabold">
                     {data.evaluationSummary.restKept}
                   </p>
@@ -589,10 +661,10 @@ export default function CoachPage() {
                     </Badge>
                   </div>
                   <p className="mt-3 text-xs text-[var(--muted)]">
-                    Plan · {workoutLabel(day.planned.workoutType)}
+                    Rencana · {workoutLabel(day.planned.workoutType)}
                   </p>
                   {day.completed.length === 0 ? (
-                    <p className="mt-2 text-xs text-[var(--muted)]">No run</p>
+                    <p className="mt-2 text-xs text-[var(--muted)]">Tidak ada lari</p>
                   ) : (
                     day.completed.map((c) => (
                       <Link
@@ -600,7 +672,7 @@ export default function CoachPage() {
                         href={`/activities/${c.id}`}
                         className="mt-2 block text-sm font-medium text-[var(--text)] hover:text-[var(--accent)]"
                       >
-                        {c.name || "Run"} ·{" "}
+                        {c.name || "Lari"} ·{" "}
                         {formatDistance(c.distanceMeters, "km")}
                       </Link>
                     ))
@@ -611,12 +683,12 @@ export default function CoachPage() {
           </Panel>
 
           <Panel>
-            <h2 className="text-lg font-bold">Other notes</h2>
+            <h2 className="text-lg font-bold">Catatan lain</h2>
             {!data?.secondaryInsights.length ? (
               <div className="mt-3">
                 <EmptyState
-                  title="Nothing else right now"
-                  body="More notes appear once weekly history is denser."
+                  title="Belum ada catatan lain"
+                  body="Catatan tambahan akan muncul setelah riwayat mingguan lebih lengkap."
                 />
               </div>
             ) : (
@@ -627,9 +699,9 @@ export default function CoachPage() {
                     className="rounded-[1.1rem] border border-[var(--border)] px-4 py-4"
                   >
                     <Badge>{item.severity}</Badge>
-                    <p className="mt-2 font-bold">{item.title}</p>
+                    <p className="mt-2 font-bold">{localizeTrainingCopy(item.title)}</p>
                     <p className="mt-1 text-sm text-[var(--muted)]">
-                      {item.description}
+                      {localizeTrainingCopy(item.description)}
                     </p>
                   </li>
                 ))}
@@ -639,20 +711,20 @@ export default function CoachPage() {
 
           <Panel>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold">Decision history</h2>
+              <h2 className="text-lg font-bold">Riwayat keputusan</h2>
               <p className="text-xs text-[var(--muted)]">
-                Read-only archive · does not change today
+                Arsip hanya-baca · tidak mengubah keputusan hari ini
               </p>
             </div>
             {historyLoading ? (
-              <LoadingState label="Loading decision history…" />
+              <LoadingState label="Memuat riwayat keputusan…" />
             ) : null}
             {historyError ? <ErrorState message={historyError} /> : null}
             {!historyLoading && !historyError && history?.length === 0 ? (
               <div className="mt-3">
                 <EmptyState
-                  title="No decisions yet"
-                  body="Refresh Coach after sync so STRIDE can archive today’s call."
+                  title="Belum ada keputusan"
+                  body="Perbarui Coach setelah sinkronisasi agar STRIDE dapat mengarsipkan keputusan hari ini."
                 />
               </div>
             ) : null}
@@ -670,10 +742,10 @@ export default function CoachPage() {
                         <div className="min-w-0">
                           <p className="text-sm font-semibold">
                             {item.decisionDate}
-                            {item.isLatest ? " · current" : ""}
+                            {item.isLatest ? " · saat ini" : ""}
                           </p>
                           <p className="mt-1 font-bold">
-                            {item.title ?? item.summary}
+                            {localizeTrainingCopy(item.title ?? item.summary)}
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -686,7 +758,14 @@ export default function CoachPage() {
                                   : "warning"
                             }
                           >
-                            {item.recommendation} · {item.status}
+                            {recommendationLabel(item.recommendation)} ·{" "}
+                            {item.status === "READY"
+                              ? "SIAP"
+                              : item.status === "INSUFFICIENT_DATA"
+                                ? "DATA TIDAK CUKUP"
+                                : item.status === "BLOCKED"
+                                  ? "DIBLOKIR"
+                                  : "DIUBAH"}
                           </Badge>
                           {outcome ? <Badge>{outcome}</Badge> : null}
                         </div>
@@ -703,16 +782,16 @@ export default function CoachPage() {
                           setExpandedHistoryId(open ? null : item.id)
                         }
                       >
-                        {open ? "Hide detail" : "Show detail"}
+                        {open ? "Sembunyikan detail" : "Tampilkan detail"}
                       </button>
                       {open ? (
                         <div className="mt-3 space-y-2 text-sm text-[var(--muted)]">
-                          <p>{item.summary}</p>
+                          <p>{localizeTrainingCopy(item.summary)}</p>
                           <p className="text-xs">
-                            Rule {item.ruleVersion} · generated{" "}
-                            {new Date(item.generatedAt).toLocaleString()}
+                            Aturan {item.ruleVersion} · dibuat{" "}
+                            {new Date(item.generatedAt).toLocaleString("id-ID")}
                             {item.invalidatedAt
-                              ? ` · archived ${new Date(item.invalidatedAt).toLocaleString()}`
+                              ? ` · diarsipkan ${new Date(item.invalidatedAt).toLocaleString("id-ID")}`
                               : null}
                           </p>
                           {item.reasons.length > 1 ? (
@@ -725,7 +804,7 @@ export default function CoachPage() {
                             </ul>
                           ) : null}
                           {item.userOutcome?.note ? (
-                            <p>Note: {item.userOutcome.note}</p>
+                            <p>Catatan: {item.userOutcome.note}</p>
                           ) : null}
                         </div>
                       ) : null}
@@ -741,16 +820,16 @@ export default function CoachPage() {
       {!suggestion && !loading && !error ? (
         <Panel>
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">Decision history</h2>
+            <h2 className="text-lg font-bold">Riwayat keputusan</h2>
           </div>
           {historyLoading ? (
-            <LoadingState label="Loading decision history…" />
+            <LoadingState label="Memuat riwayat keputusan…" />
           ) : null}
           {historyError ? <ErrorState message={historyError} /> : null}
           {!historyLoading && !historyError && history?.length === 0 ? (
             <EmptyState
-              title="No decisions yet"
-              body="Refresh Coach after sync so STRIDE can archive today’s call."
+              title="Belum ada keputusan"
+              body="Perbarui Coach setelah sinkronisasi agar STRIDE dapat mengarsipkan keputusan hari ini."
             />
           ) : null}
           {!historyLoading && !historyError && history && history.length > 0 ? (
@@ -762,10 +841,18 @@ export default function CoachPage() {
                 >
                   <p className="text-sm font-semibold">{item.decisionDate}</p>
                   <p className="mt-1 font-bold">
-                    {item.title ?? item.summary}
+                    {localizeTrainingCopy(item.title ?? item.summary)}
                   </p>
                   <div className="mt-2">
-                    <Badge>{item.status}</Badge>
+                    <Badge>
+                      {item.status === "READY"
+                        ? "SIAP"
+                        : item.status === "INSUFFICIENT_DATA"
+                          ? "DATA TIDAK CUKUP"
+                          : item.status === "BLOCKED"
+                            ? "DIBLOKIR"
+                            : "DIUBAH"}
+                    </Badge>
                   </div>
                 </li>
               ))}

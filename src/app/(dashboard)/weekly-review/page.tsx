@@ -76,9 +76,19 @@ function formatValue(evidence: EvidenceSnapshot) {
   if (evidence.value == null) return "—";
   const value =
     typeof evidence.value === "number"
-      ? evidence.value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+      ? evidence.value.toLocaleString("id-ID", { maximumFractionDigits: 2 })
       : evidence.value;
   return `${value}${evidence.unit ? ` ${evidence.unit}` : ""}`;
+}
+
+function statusLabel(status: string) {
+  const labels: Record<string, string> = {
+    ready: "siap",
+    fallback: "cadangan",
+    failed: "gagal",
+    pending: "menunggu",
+  };
+  return labels[status] ?? status.replaceAll("_", " ");
 }
 
 function Section({ title, body }: { title: string; body: string }) {
@@ -129,7 +139,7 @@ export default function WeeklyReviewPage() {
         setSelected(result.latest);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load reports");
+          setError(err instanceof Error ? err.message : "Gagal memuat laporan");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -161,16 +171,16 @@ export default function WeeklyReviewPage() {
       });
       setValidationErrors(result.validationErrors);
       if (result.cached) {
-        setNotice("Loaded the saved review for this period.");
+        setNotice("Ulasan tersimpan untuk periode ini telah dimuat.");
       } else if (result.fallback) {
         setNotice(
-          "AI was unavailable or its response failed validation. A deterministic STRIDE summary is shown."
+          "AI tidak tersedia atau responsnya gagal divalidasi. Ringkasan deterministik STRIDE ditampilkan."
         );
       } else {
-        setNotice("Weekly review generated.");
+        setNotice("Ulasan mingguan berhasil dibuat.");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not generate review");
+      setError(err instanceof Error ? err.message : "Tidak dapat membuat ulasan");
     } finally {
       setGenerating(false);
     }
@@ -181,20 +191,20 @@ export default function WeeklyReviewPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Weekly Review"
-        title="Your week, explained"
-        description="AI interprets your STRIDE metrics for the selected 7-day period. Every number comes from analytics; missing data stays explicit."
+        eyebrow="Ulasan Mingguan"
+        title="Minggu Anda, dijelaskan"
+        description="AI menafsirkan metrik STRIDE Anda untuk periode 7 hari yang dipilih. Setiap angka berasal dari analitik; data yang tidak tersedia tetap disebutkan."
         actions={
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button onClick={() => void generate(false)} disabled={generating}>
-              {generating ? "Generating…" : "Generate review"}
+              {generating ? "Membuat…" : "Buat ulasan"}
             </Button>
             <Button
               variant="ghost"
               onClick={() => void generate(true)}
               disabled={generating}
             >
-              Regenerate
+              Buat ulang
             </Button>
           </div>
         }
@@ -210,7 +220,7 @@ export default function WeeklyReviewPage() {
       {validationErrors.length ? (
         <div className="mb-4 rounded-[1rem] border border-[var(--warning)]/40 px-4 py-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--warning)]">
-            Validation notes
+            Catatan validasi
           </p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[var(--muted)]">
             {validationErrors.map((item) => (
@@ -223,7 +233,7 @@ export default function WeeklyReviewPage() {
       <Panel className="mb-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <label className="block space-y-1 text-sm">
-            <span className="text-[var(--muted)]">Period start</span>
+            <span className="text-[var(--muted)]">Awal periode</span>
             <Input
               type="date"
               value={start}
@@ -231,7 +241,7 @@ export default function WeeklyReviewPage() {
             />
           </label>
           <label className="block space-y-1 text-sm">
-            <span className="text-[var(--muted)]">Period end</span>
+            <span className="text-[var(--muted)]">Akhir periode</span>
             <Input
               type="date"
               value={end}
@@ -239,7 +249,7 @@ export default function WeeklyReviewPage() {
             />
           </label>
           <p className="text-xs text-[var(--muted)] sm:pb-2">
-            Up to 14 days per review. Compared with the preceding 7 days.
+            Maksimal 14 hari per ulasan. Dibandingkan dengan 7 hari sebelumnya.
           </p>
         </div>
       </Panel>
@@ -247,12 +257,12 @@ export default function WeeklyReviewPage() {
       <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
         <Panel className="h-fit">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold">Saved reviews</h2>
+            <h2 className="text-sm font-bold">Ulasan tersimpan</h2>
             <Badge>{reports.length}</Badge>
           </div>
           {reports.length === 0 ? (
             <p className="mt-3 text-xs text-[var(--muted)]">
-              No saved reviews yet.
+              Belum ada ulasan tersimpan.
             </p>
           ) : (
             <ul className="mt-3 space-y-1">
@@ -276,9 +286,9 @@ export default function WeeklyReviewPage() {
                       {report.periodEnd.slice(0, 10)}
                     </span>
                     <span className="mt-1 block text-[0.65rem] opacity-80">
-                      {report.status}
+                      {statusLabel(report.status)}
                       {report.createdAt
-                        ? ` · ${new Date(report.createdAt).toLocaleDateString()}`
+                        ? ` · ${new Date(report.createdAt).toLocaleDateString("id-ID")}`
                         : ""}
                     </span>
                   </button>
@@ -291,27 +301,27 @@ export default function WeeklyReviewPage() {
         <div className="space-y-3">
           {!selected || !content ? (
             <EmptyState
-              title="No review selected"
-              body="Choose a period and generate a weekly review. AI is optional: if it fails, you still get a deterministic summary."
+              title="Belum ada ulasan dipilih"
+              body="Pilih periode dan buat ulasan mingguan. AI bersifat opsional; jika gagal, Anda tetap mendapatkan ringkasan deterministik."
             />
           ) : (
             <>
               <Panel hero>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={selected.status === "ready" ? "accent" : "warning"}>
-                    {selected.status}
+                    {statusLabel(selected.status)}
                   </Badge>
                   <Badge>
                     {selected.periodStart.slice(0, 10)} →{" "}
                     {selected.periodEnd.slice(0, 10)}
                   </Badge>
                   <Badge>{selected.model}</Badge>
-                  <Badge>prompt v{selected.promptVersion}</Badge>
-                  <Badge>ctx v{selected.contextVersion}</Badge>
+                  <Badge>instruksi v{selected.promptVersion}</Badge>
+                  <Badge>konteks v{selected.contextVersion}</Badge>
                   {selected.calculationEngineVersion ||
                   selected.provenance?.calculationEngineVersion ? (
                     <Badge>
-                      calc v
+                      kalkulasi v
                       {selected.calculationEngineVersion ??
                         selected.provenance?.calculationEngineVersion}
                     </Badge>
@@ -319,9 +329,9 @@ export default function WeeklyReviewPage() {
                 </div>
                 {selected.provenance?.dataCoverage ? (
                   <p className="mt-2 text-xs text-[var(--muted)]">
-                    Provenance frozen at generation · features ready{" "}
-                    {selected.provenance.dataCoverage.featuresReady} · partial{" "}
-                    {selected.provenance.dataCoverage.featuresPartial} · blocked{" "}
+                    Asal data dibekukan saat pembuatan · fitur siap{" "}
+                    {selected.provenance.dataCoverage.featuresReady} · sebagian{" "}
+                    {selected.provenance.dataCoverage.featuresPartial} · terhambat{" "}
                     {selected.provenance.dataCoverage.featuresBlocked}
                   </p>
                 ) : null}
@@ -330,26 +340,26 @@ export default function WeeklyReviewPage() {
                 </h2>
                 {selected.status === "fallback" ? (
                   <p className="mt-2 text-xs text-[var(--warning)]">
-                    Deterministic summary from STRIDE analytics — not an AI
-                    interpretation.
+                    Ringkasan deterministik dari analitik STRIDE — bukan interpretasi
+                    AI.
                   </p>
                 ) : null}
               </Panel>
 
-              <Section title="Performance progress" body={content.performanceAnalysis} />
-              <Section title="Training load" body={content.trainingLoadAnalysis} />
-              <Section title="Recovery" body={content.recoveryAnalysis} />
+              <Section title="Progres performa" body={content.performanceAnalysis} />
+              <Section title="Beban latihan" body={content.trainingLoadAnalysis} />
+              <Section title="Pemulihan" body={content.recoveryAnalysis} />
 
               <div className="grid gap-3 md:grid-cols-2">
-                <Bullets title="Strengths" items={content.strengths} />
-                <Bullets title="Areas to improve" items={content.improvementAreas} />
+                <Bullets title="Kekuatan" items={content.strengths} />
+                <Bullets title="Area yang perlu ditingkatkan" items={content.improvementAreas} />
               </div>
 
-              <Bullets title="Next week focus" items={content.nextWeekFocus} />
+              <Bullets title="Fokus minggu depan" items={content.nextWeekFocus} />
 
               {content.limitations.length ? (
                 <div className="rounded-[1rem] border border-[var(--warning)]/40 px-4 py-3">
-                  <p className="section-label text-[var(--warning)]">Limitations</p>
+                  <p className="section-label text-[var(--warning)]">Keterbatasan</p>
                   <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--muted)]">
                     {content.limitations.map((item) => (
                       <li key={item}>{item}</li>
@@ -361,7 +371,7 @@ export default function WeeklyReviewPage() {
               {selected.evidence.length ? (
                 <details className="card-surface p-4">
                   <summary className="cursor-pointer text-sm font-semibold text-[var(--accent)]">
-                    Evidence references ({selected.evidence.length})
+                    Referensi data ({selected.evidence.length})
                   </summary>
                   <ul className="mt-3 space-y-1">
                     {selected.evidence.map((evidence) => (

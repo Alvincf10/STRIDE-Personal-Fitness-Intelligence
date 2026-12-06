@@ -22,22 +22,22 @@ export function WeeklyGoalPanel({
     <Panel>
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <p className="section-label">This week</p>
+          <p className="section-label">Minggu ini</p>
           <h2 className={compact ? "mt-1 text-lg font-bold" : "mt-1 text-lg font-bold"}>
-            Weekly distance
+            Jarak mingguan
           </h2>
         </div>
         <Link
           href="/performance"
           className="text-sm font-semibold text-[var(--accent)]"
         >
-          Performance
+          Performa
         </Link>
       </div>
 
       {view.actualKm == null ? (
         <p className="text-sm text-[var(--muted)]">
-          Weekly distance unavailable — open Performance after sync.
+          Jarak mingguan tidak tersedia — buka Performa setelah sinkronisasi.
         </p>
       ) : view.hasGoal && view.goalKm != null ? (
         <>
@@ -54,7 +54,7 @@ export function WeeklyGoalPanel({
             aria-valuenow={barWidth}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Weekly distance goal progress"
+            aria-label="Progres target jarak mingguan"
           >
             <div
               className="h-full rounded-full bg-[var(--accent)]"
@@ -63,12 +63,12 @@ export function WeeklyGoalPanel({
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {view.met ? (
-              <Badge tone="accent">Weekly goal met</Badge>
+              <Badge tone="accent">Target mingguan tercapai</Badge>
             ) : (
               <p className="text-sm text-[var(--muted)]">
-                {view.percent}% of weekly goal
+                {view.percent}% dari target mingguan
                 {view.remainingKm != null && view.remainingKm > 0
-                  ? ` · ${view.remainingKm.toFixed(1)} km to go`
+                  ? ` · tersisa ${view.remainingKm.toFixed(1)} km`
                   : null}
               </p>
             )}
@@ -80,8 +80,8 @@ export function WeeklyGoalPanel({
             {view.actualKm.toFixed(1)} km
           </p>
           <p className="mt-2 text-xs text-[var(--muted)]">
-            No weekly target set — set one in Settings. Showing actual distance
-            only.
+            Belum ada target mingguan — atur target di Pengaturan. Hanya
+            menampilkan jarak aktual.
           </p>
         </>
       )}

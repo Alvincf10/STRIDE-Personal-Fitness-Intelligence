@@ -14,6 +14,7 @@ import {
 } from "./matcher";
 import type {
   ActivityCandidate,
+  MatchStatus,
   PlannedSession,
 } from "./types";
 
@@ -247,7 +248,7 @@ async function upsertReconciliation(input: {
     : null;
   const evaluation = evaluateCompletion(session, activity, plannedVsActual);
 
-  let status = decision.status;
+  let status: MatchStatus = decision.status;
   if (status === "matched") {
     status =
       evaluation.completionStatus === "partial" ? "partial" : "completed";
@@ -283,7 +284,13 @@ async function upsertReconciliation(input: {
     { upsert: true, new: true, setDefaultsOnInsert: true }
   ).lean();
 
-  if (session.trainingWorkoutId && activity && (status === "completed" || status === "partial" || status === "matched" || status === "needs_review")) {
+  if (
+    session.trainingWorkoutId &&
+    activity &&
+    (status === "completed" ||
+      status === "partial" ||
+      status === "needs_review")
+  ) {
     await TrainingWorkout.updateOne(
       { _id: session.trainingWorkoutId },
       {
@@ -291,11 +298,10 @@ async function upsertReconciliation(input: {
           completionStatus:
             status === "needs_review"
               ? "needs_review"
-              : evaluation.completionStatus === "partial"
+              : status === "partial" ||
+                  evaluation.completionStatus === "partial"
                 ? "partial"
-                : status === "completed" || status === "matched"
-                  ? "completed"
-                  : "matched",
+                : "completed",
           matchedActivityId: new Types.ObjectId(activity.id),
         },
       }

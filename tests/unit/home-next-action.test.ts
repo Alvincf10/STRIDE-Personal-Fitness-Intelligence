@@ -9,19 +9,19 @@ describe("resolveHomeNextAction (FR-MOB-003)", () => {
       lastSuccessfulSyncAt: null,
     });
     expect(action.href).toBe("/settings");
-    expect(action.label).toBe("Sync Garmin");
+    expect(action.label).toBe("Sinkronkan Garmin");
   });
 
   it("routes insufficient/blocked data to Data Quality", () => {
     const action = resolveHomeNextAction({
       decisionStatus: "INSUFFICIENT_DATA",
       featuresBlocked: 1,
-      dqNextAction: "Re-sync health metrics",
+      dqNextAction: "Sinkron ulang metrik kesehatan",
       lastSuccessfulSyncAt: "2026-12-01T10:00:00.000Z",
       latestActivityId: "act1",
     });
     expect(action.href).toBe("/data-quality");
-    expect(action.detail).toContain("Re-sync");
+    expect(action.detail).toContain("Sinkron");
   });
 
   it("prefers latest run review when decision is ready", () => {
@@ -33,7 +33,7 @@ describe("resolveHomeNextAction (FR-MOB-003)", () => {
       latestActivityName: "Morning easy",
     });
     expect(action.href).toBe("/activities/act42");
-    expect(action.label).toBe("Review latest run");
+    expect(action.label).toBe("Tinjau lari terbaru");
   });
 
   it("falls back to Performance when no recent run", () => {

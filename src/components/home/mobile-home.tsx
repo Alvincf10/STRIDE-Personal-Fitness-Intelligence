@@ -100,11 +100,13 @@ export function MobileHome({
   } | null;
 }) {
   const greeting =
-    now.getHours() < 12
-      ? "Good morning"
-      : now.getHours() < 18
-        ? "Good afternoon"
-        : "Good evening";
+    now.getHours() < 11
+      ? "Selamat pagi"
+      : now.getHours() < 15
+        ? "Selamat siang"
+        : now.getHours() < 18
+          ? "Selamat sore"
+          : "Selamat malam";
 
   const latest = data?.recentActivities[0];
   const blockedFeature = (dq?.readiness ?? []).find(
@@ -150,35 +152,35 @@ export function MobileHome({
       label: "STRIDE Form",
       value: load?.available
         ? load.impulseResponse.formScore.toFixed(1)
-        : "Unavailable",
+        : "Tidak tersedia",
       detail: load?.available
-        ? "Banister form from load history"
-        : "Needs zone-tagged runs",
+        ? "Form Banister dari riwayat beban"
+        : "Memerlukan data lari dengan zona",
       available: Boolean(load?.available),
     },
     {
       id: "week-distance",
-      label: "Weekly Distance",
+      label: "Jarak Mingguan",
       value: weekSummaryAvailable
         ? formatDistance(weekDistanceMeters ?? 0, "km")
-        : "Unavailable",
+        : "Tidak tersedia",
       detail: weekSummaryAvailable
-        ? "Last 7 days · Performance window"
-        : "Weekly summary not loaded",
+        ? "7 hari terakhir · rentang Performa"
+        : "Ringkasan mingguan belum dimuat",
       available: weekSummaryAvailable,
     },
     {
       id: "rhr",
-      label: "Resting HR",
+      label: "HR Istirahat",
       value:
         latestRhr?.restingHeartRateBpm != null
           ? String(Math.round(latestRhr.restingHeartRateBpm))
-          : "Unavailable",
+          : "Tidak tersedia",
       unit: latestRhr?.restingHeartRateBpm != null ? "bpm" : undefined,
       detail:
         latestRhr?.restingHeartRateBpm != null
           ? latestRhr.date
-          : "Waiting on health sync",
+          : "Menunggu sinkronisasi kesehatan",
       available: latestRhr?.restingHeartRateBpm != null,
     },
     {
@@ -187,20 +189,20 @@ export function MobileHome({
       value:
         latestBodyBattery?.bodyBattery != null
           ? String(latestBodyBattery.bodyBattery)
-          : "Unavailable",
+          : "Tidak tersedia",
       detail:
         latestBodyBattery?.bodyBattery != null
           ? `Garmin · ${latestBodyBattery.date}`
-          : "Waiting on health sync",
+          : "Menunggu sinkronisasi kesehatan",
       available: latestBodyBattery?.bodyBattery != null,
     },
     {
       id: "vo2",
       label: "VO₂ Max",
       value:
-        latestVo2?.vo2Max != null ? String(latestVo2.vo2Max) : "Unavailable",
+        latestVo2?.vo2Max != null ? String(latestVo2.vo2Max) : "Tidak tersedia",
       detail:
-        latestVo2?.vo2Max != null ? latestVo2.date : "Not supplied by Garmin",
+        latestVo2?.vo2Max != null ? latestVo2.date : "Belum disediakan Garmin",
       available: latestVo2?.vo2Max != null,
     },
   ];
@@ -209,7 +211,7 @@ export function MobileHome({
     <div className="space-y-5">
       <header className="space-y-2">
         <p className="section-label">
-          {now.toLocaleDateString(undefined, {
+          {now.toLocaleDateString("id-ID", {
             weekday: "short",
             month: "short",
             day: "numeric",
@@ -220,42 +222,42 @@ export function MobileHome({
         </h1>
         <p className="text-xs text-[var(--muted)]">
           {sync?.lastSuccessfulSyncAt
-            ? `Last sync ${new Date(sync.lastSuccessfulSyncAt).toLocaleString()}`
-            : "No successful sync yet"}
+            ? `Sinkronisasi terakhir ${new Date(sync.lastSuccessfulSyncAt).toLocaleString("id-ID")}`
+            : "Belum ada sinkronisasi yang berhasil"}
           {dq
-            ? ` · Activities ${dq.summary.activitySyncStatus} · Health ${dq.summary.healthSyncStatus}`
+            ? ` · Aktivitas ${dq.summary.activitySyncStatus} · Kesehatan ${dq.summary.healthSyncStatus}`
             : null}
         </p>
       </header>
 
-      {loading && !data ? <LoadingState label="Loading your home…" /> : null}
+      {loading && !data ? <LoadingState label="Memuat beranda Anda…" /> : null}
       {error && !data ? <ErrorState message={error} /> : null}
 
       {data ? (
         <>
           <Panel hero>
-            <p className="section-label">Today</p>
+            <p className="section-label">Hari ini</p>
             {decisionMissing ? (
               <>
                 <p className="mt-2 text-2xl font-extrabold leading-snug">
-                  Today’s decision unavailable
+                  Keputusan hari ini tidak tersedia
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
                   {decisionError ??
-                    "Training Decision could not be loaded. Try Coach refresh or check Data Quality."}
+                    "Keputusan Latihan tidak dapat dimuat. Coba muat ulang Coach atau periksa Kualitas Data."}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Link
                     href="/coach"
                     className="pressable inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent)] px-4 text-sm font-bold text-[#07140F]"
                   >
-                    Open Coach
+                    Buka Coach
                   </Link>
                   <Link
                     href="/data-quality"
                     className="pressable inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-[var(--border)] px-4 text-sm font-semibold"
                   >
-                    Data Quality
+                    Kualitas Data
                   </Link>
                 </div>
               </>
@@ -263,18 +265,18 @@ export function MobileHome({
               <>
                 <p className="mt-2 text-2xl font-extrabold leading-snug">
                   {insufficient
-                    ? "No recommendation yet"
+                    ? "Belum ada rekomendasi"
                     : decision?.title ??
                       decision?.summary ??
-                      "Today’s call is loading"}
+                      "Keputusan hari ini sedang dimuat"}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
                   {insufficient
                     ? decision?.description ??
-                      "Data is not sufficient for a responsible session call."
+                      "Data belum cukup untuk menentukan sesi secara bertanggung jawab."
                     : decision?.description ??
                       decision?.summary ??
-                      "Open Coach when the decision is ready."}
+                      "Buka Coach saat keputusan sudah siap."}
                 </p>
                 {decision ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -311,7 +313,7 @@ export function MobileHome({
                     href={insufficient ? "/data-quality" : "/coach"}
                     className="pressable inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent)] px-4 text-sm font-bold text-[#07140F]"
                   >
-                    {insufficient ? "Fix data quality" : "Open Coach"}
+                    {insufficient ? "Perbaiki kualitas data" : "Buka Coach"}
                   </Link>
                 </div>
               </>
@@ -321,21 +323,21 @@ export function MobileHome({
           {!decisionMissing &&
           next.href !== (insufficient ? "/data-quality" : "/coach") ? (
             <Panel>
-              <p className="section-label">Next action</p>
+              <p className="section-label">Tindakan berikutnya</p>
               <p className="mt-2 text-lg font-bold">{next.label}</p>
               <p className="mt-1 text-sm text-[var(--muted)]">{next.detail}</p>
               <Link
                 href={next.href}
                 className="pressable mt-3 inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-[var(--border)] px-4 text-sm font-semibold"
               >
-                Go
+                Buka
               </Link>
             </Panel>
           ) : null}
 
           <section>
             <div className="mb-3 flex items-center justify-between gap-3 px-0">
-              <h2 className="text-lg font-bold">Key metrics</h2>
+              <h2 className="text-lg font-bold">Metrik utama</h2>
             </div>
             <MetricCarousel items={metrics} />
           </section>
@@ -352,8 +354,8 @@ export function MobileHome({
           <Panel>
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
-                <p className="section-label">Trend</p>
-                <h2 className="mt-1 text-lg font-bold">Weekly distance trend</h2>
+                <p className="section-label">Tren</p>
+                <h2 className="mt-1 text-lg font-bold">Tren jarak mingguan</h2>
               </div>
             </div>
             <DistanceTrendChart
@@ -362,13 +364,13 @@ export function MobileHome({
             />
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div>
-                <p className="section-label">Time (28d view)</p>
+                <p className="section-label">Waktu (tampilan 28 hari)</p>
                 <p className="metric-figure mt-1 text-sm font-bold">
                   {formatDuration(data.totalDurationSeconds)}
                 </p>
               </div>
               <div>
-                <p className="section-label">Runs (28d view)</p>
+                <p className="section-label">Lari (tampilan 28 hari)</p>
                 <p className="metric-figure mt-1 text-sm font-bold">
                   {data.activityCount}
                 </p>
@@ -378,18 +380,18 @@ export function MobileHome({
 
           <section>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Recent runs</h2>
+              <h2 className="text-lg font-bold">Lari terbaru</h2>
               <Link
                 href="/activities"
                 className="text-sm font-semibold text-[var(--accent)]"
               >
-                My Activities
+                Aktivitas Saya
               </Link>
             </div>
             {data.recentActivities.length === 0 ? (
               <EmptyState
-                title="No runs yet"
-                body="Sync Garmin from Settings. Activities will land here."
+                title="Belum ada data lari"
+                body="Sinkronkan Garmin dari Pengaturan. Aktivitas akan muncul di sini."
               />
             ) : (
               <div className="grid gap-3">

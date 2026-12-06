@@ -84,7 +84,7 @@ const METRIC_HELP: Record<string, string> = {
   "activities.running": "Jumlah lari yang sudah masuk STRIDE.",
   "activities.hr_average": "Lari yang punya rata-rata denyut dari Garmin.",
   "activities.hr_samples":
-    "Grafik HR/pace per detik — dipakai decoupling & detail run.",
+    "Grafik HR/pace per detik — dipakai untuk decoupling dan detail lari.",
   "activities.hr_zone_summary":
     "Waktu di Zone 1–5 dari Garmin (hrTimeInZone).",
   "activities.laps": "Split / interval dari Garmin.",
@@ -92,7 +92,7 @@ const METRIC_HELP: Record<string, string> = {
   "daily.rhr": "Denyut istirahat harian.",
   "daily.hrv": "HRV malam — sering kosong di Personal API.",
   "daily.sleep": "Durasi tidur harian.",
-  "daily.stress": "Skor stress harian.",
+  "daily.stress": "Skor stres harian.",
   "daily.body_battery": "Body Battery terbaru per hari.",
   "daily.body_battery_series": "Grafik Body Battery sepanjang hari.",
   "daily.vo2max": "Estimasi VO2 Max dari Garmin.",
@@ -101,20 +101,20 @@ const METRIC_HELP: Record<string, string> = {
 
 const STATUS_LABEL: Record<string, string> = {
   available: "Ada data",
-  partial: "Sebagian / partial",
+  partial: "Sebagian",
   empty: "Belum ada",
   ready: "Siap",
   limited: "Terbatas",
   insufficient: "Belum cukup",
   insufficient_data: "Belum cukup",
   unavailable: "Tidak tersedia",
-  not_synced: "Belum sync",
+  not_synced: "Belum disinkronkan",
   not_supported: "Tidak tersedia",
-  stale: "Kadaluarsa sync",
+  stale: "Sinkronisasi kedaluwarsa",
   invalid: "Tidak valid",
   success: "Sukses",
   failed: "Gagal",
-  error: "Error",
+  error: "Kesalahan",
   connected: "Terhubung",
 };
 
@@ -147,7 +147,7 @@ function toneFor(status: string): "accent" | "warning" | "danger" | "neutral" {
 
 function fmt(iso: string | null) {
   if (!iso) return "Belum pernah";
-  return new Date(iso).toLocaleString();
+  return new Date(iso).toLocaleString("id-ID");
 }
 
 function groupMetrics(metrics: Overview["coverage"]["metrics"]) {
@@ -173,7 +173,7 @@ export default function DataQualityPage() {
     try {
       setData(await apiGet<Overview>("/api/v1/data-quality/overview"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load data quality");
+      setError(err instanceof Error ? err.message : "Gagal memuat kualitas data");
     } finally {
       setLoading(false);
     }
@@ -191,7 +191,7 @@ export default function DataQualityPage() {
       await new Promise((r) => setTimeout(r, 2500));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sync failed");
+      setError(err instanceof Error ? err.message : "Sinkronisasi gagal");
     } finally {
       setBusy(false);
     }
@@ -205,12 +205,12 @@ export default function DataQualityPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Data Quality"
+        eyebrow="Kualitas Data"
         title="Isi gudang data Garmin"
-        description="Halaman ini bukan saran latihan. Ini checklist: data apa yang sudah masuk, mana yang kosong, dan fitur STRIDE mana yang boleh jalan."
+        description="Halaman ini bukan saran latihan. Ini daftar periksa: data apa yang sudah masuk, mana yang kosong, dan fitur STRIDE mana yang boleh berjalan."
         actions={
           <Button onClick={syncBoth} disabled={busy}>
-            {busy ? "Syncing…" : "Sync sekarang"}
+            {busy ? "Menyinkronkan…" : "Sinkronkan sekarang"}
           </Button>
         }
       />
@@ -253,7 +253,7 @@ export default function DataQualityPage() {
           </Panel>
 
           <Panel>
-            <h2 className="text-lg font-bold">Sync terakhir</h2>
+            <h2 className="text-lg font-bold">Sinkronisasi terakhir</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {(["activities", "health"] as const).map((key) => {
                 const side = data.syncHealth[key];
@@ -275,7 +275,7 @@ export default function DataQualityPage() {
                     </p>
                     <p className="text-sm text-[var(--muted)]">
                       Percobaan terakhir: {fmt(side.lastAttemptAt)} ·{" "}
-                      {side.recordsFetched} record
+                      {side.recordsFetched} data
                     </p>
                     {side.errorMessage ? (
                       <p className="mt-2 text-sm text-[var(--warning)]">
@@ -291,14 +291,14 @@ export default function DataQualityPage() {
           <Panel>
             <h2 className="text-lg font-bold">Fitur STRIDE — siap atau belum?</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Ini yang kamu pakai di Performance / Recovery / Coach / Decision
-              Engine. Kalau “belum cukup”, sync dulu atau lari lagi — rekomendasi
+              Ini yang kamu pakai di Performa / Pemulihan / AI Coach / Mesin
+              Keputusan. Kalau “belum cukup”, sinkronkan dulu atau lari lagi — rekomendasi
               latihan tidak ditampilkan seolah valid.
             </p>
             {data.summary.featuresBlocked > 0 ? (
               <p className="mt-2 rounded-[0.75rem] border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3 py-2 text-sm text-[var(--text)]">
-                {data.summary.featuresBlocked} fitur blocked — Training Decision
-                Engine bisa status INSUFFICIENT_DATA / PARTIAL sampai data
+                {data.summary.featuresBlocked} fitur terhambat — Mesin Keputusan Latihan
+                dapat berstatus DATA_TIDAK_CUKUP / SEBAGIAN hingga data
                 diperbaiki.
               </p>
             ) : null}
@@ -329,7 +329,7 @@ export default function DataQualityPage() {
                   </p>
                   {f.nextAction ? (
                     <p className="mt-2 text-sm text-[var(--text)]">
-                      Next: {f.nextAction}
+                      Langkah berikutnya: {f.nextAction}
                     </p>
                   ) : null}
                   <p className="mt-2 text-xs text-[var(--muted)]">
@@ -352,7 +352,7 @@ export default function DataQualityPage() {
               />
               <MetricGroup
                 title="Data kesehatan harian"
-                subtitle="Sleep, stress, Body Battery, steps, dll."
+                subtitle="Tidur, stres, Body Battery, langkah, dan lainnya."
                 metrics={groups.health}
               />
               {groups.other.length ? (
@@ -368,7 +368,7 @@ export default function DataQualityPage() {
           <Panel>
             <h2 className="text-lg font-bold">Endpoint vs isi akun</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              “Probe OK” hanya berarti Garmin menjawab. Kolom data bilang apakah
+              “Pemeriksaan OK” hanya berarti Garmin menjawab. Kolom data menunjukkan apakah
               STRIDE sudah menyimpan baris untukmu.
             </p>
             <ul className="mt-4 space-y-2">
@@ -427,7 +427,7 @@ function MetricGroup({
                 {STATUS_LABEL[m.status] ?? m.status}
               </Badge>
               <span className="text-xs text-[var(--muted)]">
-                {m.recordCount} record
+                {m.recordCount} data
               </span>
             </div>
             <p className="mt-1 text-sm text-[var(--muted)]">

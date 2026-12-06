@@ -85,7 +85,7 @@ export default function JourneyPage() {
         setAnnual(year);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load journey");
+          setError(err instanceof Error ? err.message : "Gagal memuat perjalanan");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -100,12 +100,12 @@ export default function JourneyPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="My Journey"
-        title="Progress you can feel"
-        description="Streaks, monthly wrapped, heatmap, and achievements from real activity history."
+        eyebrow="Perjalanan Saya"
+        title="Progres yang terasa"
+        description="Rangkaian lari, rangkuman bulanan, peta aktivitas, dan pencapaian dari riwayat aktivitas nyata."
         actions={
           <Link href="/journey/report">
-            <Button variant="ghost">Weekly report</Button>
+            <Button variant="ghost">Laporan mingguan</Button>
           </Link>
         }
       />
@@ -115,7 +115,7 @@ export default function JourneyPage() {
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <Panel hero>
-              <p className="section-label">Run streak</p>
+              <p className="section-label">Rangkaian lari</p>
               <p className="metric-figure mt-3 text-4xl font-extrabold text-[var(--accent)]">
                 {data.streakDays}
               </p>
@@ -124,13 +124,13 @@ export default function JourneyPage() {
               </p>
             </Panel>
             <Panel>
-              <p className="section-label">Total runs</p>
+              <p className="section-label">Total lari</p>
               <p className="metric-figure mt-3 text-4xl font-extrabold">
                 {data.totalRuns}
               </p>
             </Panel>
             <Panel>
-              <p className="section-label">Total distance</p>
+              <p className="section-label">Total jarak</p>
               <p className="metric-figure mt-3 text-3xl font-extrabold">
                 {formatDistance(data.totalDistanceMeters, "km")}
               </p>
@@ -140,31 +140,31 @@ export default function JourneyPage() {
           {wrapped ? (
             <Panel hero>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold">Monthly wrapped</h2>
+                <h2 className="text-lg font-bold">Rangkuman bulanan</h2>
                 <Badge tone="accent">{wrapped.period}</Badge>
                 <Badge>v{wrapped.calculationVersion}</Badge>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
-                  <p className="section-label">Distance</p>
+                  <p className="section-label">Jarak</p>
                   <p className="metric-figure mt-1 text-xl font-bold">
                     {formatDistance(wrapped.totalDistanceMeters, "km")}
                   </p>
                 </div>
                 <div>
-                  <p className="section-label">Time</p>
+                  <p className="section-label">Waktu</p>
                   <p className="metric-figure mt-1 text-xl font-bold">
                     {formatDuration(wrapped.totalDurationSeconds)}
                   </p>
                 </div>
                 <div>
-                  <p className="section-label">Runs / days</p>
+                  <p className="section-label">Lari / hari</p>
                   <p className="metric-figure mt-1 text-xl font-bold">
                     {wrapped.activityCount} / {wrapped.runDays}
                   </p>
                 </div>
                 <div>
-                  <p className="section-label">Avg pace</p>
+                  <p className="section-label">Pace rata-rata</p>
                   <p className="metric-figure mt-1 text-xl font-bold">
                     {formatPace(wrapped.averagePaceSecPerKm, "min/km")}
                   </p>
@@ -172,14 +172,14 @@ export default function JourneyPage() {
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-[1rem] border border-[var(--border)] p-3">
-                  <p className="section-label">Longest this month</p>
+                  <p className="section-label">Terjauh bulan ini</p>
                   {wrapped.longestRun ? (
                     <Link
                       href={`/activities/${wrapped.longestRun.id}`}
                       className="mt-2 block hover:text-[var(--accent)]"
                     >
                       <p className="font-semibold">
-                        {wrapped.longestRun.activityName || "Run"}
+                        {wrapped.longestRun.activityName || "Lari"}
                       </p>
                       <p className="text-sm text-[var(--muted)]">
                         {formatDistance(
@@ -189,18 +189,18 @@ export default function JourneyPage() {
                       </p>
                     </Link>
                   ) : (
-                    <p className="mt-2 text-sm text-[var(--muted)]">No runs</p>
+                    <p className="mt-2 text-sm text-[var(--muted)]">Belum ada lari</p>
                   )}
                 </div>
                 <div className="rounded-[1rem] border border-[var(--border)] p-3">
-                  <p className="section-label">Fastest this month</p>
+                  <p className="section-label">Tercepat bulan ini</p>
                   {wrapped.fastestRun ? (
                     <Link
                       href={`/activities/${wrapped.fastestRun.id}`}
                       className="mt-2 block hover:text-[var(--accent)]"
                     >
                       <p className="font-semibold">
-                        {wrapped.fastestRun.activityName || "Run"}
+                        {wrapped.fastestRun.activityName || "Lari"}
                       </p>
                       <p className="text-sm text-[var(--muted)]">
                         {formatPace(
@@ -210,12 +210,12 @@ export default function JourneyPage() {
                       </p>
                     </Link>
                   ) : (
-                    <p className="mt-2 text-sm text-[var(--muted)]">No runs</p>
+                    <p className="mt-2 text-sm text-[var(--muted)]">Belum ada lari</p>
                   )}
                 </div>
               </div>
               <p className="mt-3 text-xs text-[var(--muted)]">
-                Sleep nights logged: {wrapped.healthDaysWithSleep}
+                Malam dengan data tidur: {wrapped.healthDaysWithSleep}
               </p>
             </Panel>
           ) : null}
@@ -223,31 +223,31 @@ export default function JourneyPage() {
           {annual ? (
             <Panel>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold">Annual wrapped</h2>
+                <h2 className="text-lg font-bold">Rangkuman tahunan</h2>
                 <Badge tone="accent">{annual.period}</Badge>
                 <Badge>v{annual.calculationVersion}</Badge>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
-                  <p className="section-label">Distance</p>
+                  <p className="section-label">Jarak</p>
                   <p className="metric-figure mt-1 text-xl font-bold">
                     {formatDistance(annual.totalDistanceMeters, "km")}
                   </p>
                 </div>
                 <div>
-                  <p className="section-label">Time</p>
+                  <p className="section-label">Waktu</p>
                   <p className="metric-figure mt-1 text-xl font-bold">
                     {formatDuration(annual.totalDurationSeconds)}
                   </p>
                 </div>
                 <div>
-                  <p className="section-label">Runs / days</p>
+                  <p className="section-label">Lari / hari</p>
                   <p className="metric-figure mt-1 text-xl font-bold">
                     {annual.activityCount} / {annual.runDays}
                   </p>
                 </div>
                 <div>
-                  <p className="section-label">Avg pace</p>
+                  <p className="section-label">Pace rata-rata</p>
                   <p className="metric-figure mt-1 text-xl font-bold">
                     {formatPace(annual.averagePaceSecPerKm, "min/km")}
                   </p>
@@ -272,32 +272,32 @@ export default function JourneyPage() {
           ) : null}
 
           <Panel>
-            <h2 className="text-lg font-bold">Longest run</h2>
+            <h2 className="text-lg font-bold">Lari terjauh</h2>
             {!data.longestRun ? (
-              <p className="mt-2 text-sm text-[var(--muted)]">No runs yet.</p>
+              <p className="mt-2 text-sm text-[var(--muted)]">Belum ada lari.</p>
             ) : (
               <Link
                 href={`/activities/${data.longestRun.id}`}
                 className="mt-3 block rounded-[1rem] border border-[var(--border)] px-4 py-3"
               >
                 <p className="font-semibold">
-                  {data.longestRun.activityName || "Run"}
+                  {data.longestRun.activityName || "Lari"}
                 </p>
                 <p className="metric-figure text-sm text-[var(--muted)]">
                   {formatDistance(data.longestRun.distanceMeters, "km")} ·{" "}
-                  {new Date(data.longestRun.startedAt).toLocaleString()}
+                  {new Date(data.longestRun.startedAt).toLocaleString("id-ID")}
                 </p>
               </Link>
             )}
           </Panel>
 
           <Panel>
-            <h2 className="text-lg font-bold">Activity heatmap</h2>
+            <h2 className="text-lg font-bold">Peta aktivitas</h2>
             {!data.heatmap.length ? (
               <div className="mt-3">
                 <EmptyState
-                  title="No heatmap yet"
-                  body="Synced runs will light up calendar days here."
+                  title="Belum ada peta aktivitas"
+                  body="Lari yang disinkronkan akan menandai hari kalender di sini."
                 />
               </div>
             ) : (
@@ -305,7 +305,7 @@ export default function JourneyPage() {
                 {data.heatmap.slice(0, 90).map((d) => (
                   <div
                     key={d.date}
-                    title={`${d.date}: ${d.count} run(s)`}
+                    title={`${d.date}: ${d.count} lari`}
                     className="h-4 w-4 rounded-sm"
                     style={{
                       background:
@@ -320,10 +320,10 @@ export default function JourneyPage() {
           </Panel>
 
           <Panel>
-            <h2 className="text-lg font-bold">Achievements</h2>
+            <h2 className="text-lg font-bold">Pencapaian</h2>
             {!data.achievements.length ? (
               <p className="mt-2 text-sm text-[var(--muted)]">
-                First stride, 5K, 10K, 50/100 km, and three run days unlock as you go.
+                Langkah pertama, 5K, 10K, 50/100 km, dan tiga hari lari akan terbuka seiring progres Anda.
               </p>
             ) : (
               <ul className="mt-4 space-y-3">
@@ -335,7 +335,7 @@ export default function JourneyPage() {
                     <div className="flex flex-wrap gap-2">
                       <Badge tone="accent">{a.achievementId}</Badge>
                       <Badge>
-                        {new Date(a.unlockedAt).toLocaleDateString()}
+                        {new Date(a.unlockedAt).toLocaleDateString("id-ID")}
                       </Badge>
                     </div>
                     <p className="mt-2 font-bold">{a.title}</p>

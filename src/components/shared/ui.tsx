@@ -153,13 +153,13 @@ export function EmptyState({
 export function ErrorState({ message }: { message: string }) {
   return (
     <Panel className="border-[var(--danger)]/40">
-      <p className="font-semibold text-[var(--danger)]">Couldn’t load this</p>
+      <p className="font-semibold text-[var(--danger)]">Gagal memuat</p>
       <p className="mt-1 text-sm text-[var(--muted)]">{message}</p>
     </Panel>
   );
 }
 
-export function LoadingState({ label = "Loading…" }: { label?: string }) {
+export function LoadingState({ label = "Memuat…" }: { label?: string }) {
   return (
     <Panel>
       <div className="flex items-center gap-3">

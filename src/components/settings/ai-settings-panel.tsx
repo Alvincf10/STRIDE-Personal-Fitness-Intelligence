@@ -7,7 +7,6 @@ import {
   Input,
   LoadingState,
   Panel,
-  Select,
 } from "@/components/shared/ui";
 import { apiGet, apiSend } from "@/lib/client/api";
 
@@ -44,7 +43,6 @@ export function AISettingsPanel() {
   const [settings, setSettings] = useState<AISettings | null>(null);
   const [model, setModel] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
-  const [language, setLanguage] = useState<"id" | "en">("id");
   const [dailyTokenLimit, setDailyTokenLimit] = useState("");
   const [enabled, setEnabled] = useState(false);
   const [apiKey, setApiKey] = useState("");
@@ -57,7 +55,6 @@ export function AISettingsPanel() {
     setSettings(next);
     setModel(next.model);
     setBaseUrl(next.baseUrl ?? "");
-    setLanguage(next.language);
     setDailyTokenLimit(
       next.dailyTokenLimit != null ? String(next.dailyTokenLimit) : ""
     );
@@ -78,7 +75,7 @@ export function AISettingsPanel() {
         if (!cancelled) apply(next);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load AI settings");
+          setError(err instanceof Error ? err.message : "Gagal memuat pengaturan AI");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -94,14 +91,14 @@ export function AISettingsPanel() {
     const trimmedKey = apiKey.trim();
     if (options?.requireApiKey && !trimmedKey && !settings?.hasApiKey) {
       throw new Error(
-        "Paste your Command Code API key first, then Save or Test connection."
+        "Tempelkan kunci API Command Code terlebih dahulu, lalu simpan atau uji koneksi."
       );
     }
     const next = await apiSend<AISettings>("/api/v1/ai/settings", "PUT", {
       enabled,
       model,
       baseUrl: baseUrl.trim() ? baseUrl.trim() : null,
-      language,
+      language: "id",
       dailyTokenLimit: dailyTokenLimit ? Number(dailyTokenLimit) : null,
       ...(trimmedKey ? { apiKey: trimmedKey } : {}),
     });
@@ -119,11 +116,11 @@ export function AISettingsPanel() {
       await persistSettings();
       setMessage(
         hadKeyInForm
-          ? "AI settings saved. Run Test connection to verify the new key."
-          : "AI settings saved."
+          ? "Pengaturan AI disimpan. Uji koneksi untuk memverifikasi kunci baru."
+          : "Pengaturan AI disimpan."
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save AI settings");
+      setError(err instanceof Error ? err.message : "Tidak dapat menyimpan pengaturan AI");
     } finally {
       setBusy(false);
     }
@@ -142,10 +139,10 @@ export function AISettingsPanel() {
         latencyMs: number;
         message: string;
       }>("/api/v1/ai/test", "POST");
-      setMessage(`${result.message} (${result.model}, ${result.latencyMs} ms)`);
+      setMessage(`Koneksi berhasil. (${result.model}, ${result.latencyMs} ms)`);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Connection test failed");
+      setError(err instanceof Error ? err.message : "Pengujian koneksi gagal");
       await refresh().catch(() => undefined);
     } finally {
       setBusy(false);
@@ -153,7 +150,7 @@ export function AISettingsPanel() {
   }
 
   async function disconnect() {
-    if (!window.confirm("Remove the stored DeepSeek API key and disable AI?")) {
+    if (!window.confirm("Hapus kunci API DeepSeek tersimpan dan nonaktifkan AI?")) {
       return;
     }
     setBusy(true);
@@ -161,9 +158,9 @@ export function AISettingsPanel() {
     setMessage(null);
     try {
       apply(await apiSend<AISettings>("/api/v1/ai/disconnect", "POST"));
-      setMessage("AI credentials removed and AI disabled.");
+      setMessage("Kredensial AI dihapus dan AI dinonaktifkan.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not disconnect AI");
+      setError(err instanceof Error ? err.message : "Tidak dapat memutuskan koneksi AI");
     } finally {
       setBusy(false);
     }
@@ -182,23 +179,26 @@ export function AISettingsPanel() {
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-bold">AI (DeepSeek)</h2>
         <Badge tone={settings?.enabled ? "accent" : "neutral"}>
-          {settings?.enabled ? "enabled" : "disabled"}
+          {settings?.enabled ? "aktif" : "nonaktif"}
         </Badge>
         <Badge>
           {settings?.hasApiKey
-            ? `key: ${settings.apiKeySource}`
-            : "no api key"}
+            ? `kunci: ${
+                settings.apiKeySource === "stored" ? "tersimpan" : "env"
+              }`
+            : "tidak ada kunci API"}
         </Badge>
         {settings?.lastTestStatus ? (
           <Badge tone={settings.lastTestStatus === "success" ? "accent" : "danger"}>
-            last test: {settings.lastTestStatus}
+            pengujian terakhir:{" "}
+            {settings.lastTestStatus === "success" ? "berhasil" : "gagal"}
           </Badge>
         ) : null}
       </div>
       <p className="mt-1 text-sm text-[var(--muted)]">
-        Routed through Command Code Provider API with DeepSeek models. The key
-        is encrypted server-side and never sent to the browser. AI features
-        degrade gracefully when the provider is unavailable.
+        Dirutekan melalui API Penyedia Command Code dengan model DeepSeek. Kunci
+        dienkripsi di sisi server dan tidak pernah dikirim ke peramban. Fitur AI
+        tetap berfungsi secara terbatas saat penyedia tidak tersedia.
       </p>
 
       {error ? (
@@ -219,8 +219,8 @@ export function AISettingsPanel() {
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1 text-sm">
-          <span className="text-[var(--muted)]">Provider</span>
-          <Input value="Command Code → DeepSeek" readOnly aria-label="Provider" />
+          <span className="text-[var(--muted)]">Penyedia</span>
+          <Input value="Command Code → DeepSeek" readOnly aria-label="Penyedia" />
         </label>
         <label className="block space-y-1 text-sm">
           <span className="text-[var(--muted)]">Model</span>
@@ -231,7 +231,7 @@ export function AISettingsPanel() {
           />
         </label>
         <label className="block space-y-1 text-sm">
-          <span className="text-[var(--muted)]">Base URL</span>
+          <span className="text-[var(--muted)]">URL dasar</span>
           <Input
             value={baseUrl}
             onChange={(event) => setBaseUrl(event.target.value)}
@@ -239,29 +239,23 @@ export function AISettingsPanel() {
           />
         </label>
         <label className="block space-y-1 text-sm">
-          <span className="text-[var(--muted)]">Response language</span>
-          <Select
-            value={language}
-            onChange={(event) => setLanguage(event.target.value as "id" | "en")}
-          >
-            <option value="id">Bahasa Indonesia</option>
-            <option value="en">English</option>
-          </Select>
+          <span className="text-[var(--muted)]">Bahasa respons</span>
+          <Input value="Bahasa Indonesia" readOnly aria-label="Bahasa respons" />
         </label>
         <label className="block space-y-1 text-sm">
-          <span className="text-[var(--muted)]">Daily token limit (optional)</span>
+          <span className="text-[var(--muted)]">Batas token harian (opsional)</span>
           <Input
             type="number"
             min={1}
             step="1000"
             value={dailyTokenLimit}
             onChange={(event) => setDailyTokenLimit(event.target.value)}
-            placeholder="Unlimited"
+            placeholder="Tanpa batas"
           />
         </label>
         <label className="block space-y-1 text-sm">
           <span className="text-[var(--muted)]">
-            API key {settings?.hasApiKey ? "(leave blank to keep stored key)" : ""}
+            Kunci API {settings?.hasApiKey ? "(kosongkan untuk mempertahankan kunci tersimpan)" : ""}
           </span>
           <Input
             type="password"
@@ -269,8 +263,8 @@ export function AISettingsPanel() {
             onChange={(event) => setApiKey(event.target.value)}
             placeholder={
               settings?.hasApiKey
-                ? "•••••••••••••••• (stored — paste to replace)"
-                : "Paste Command Code API key (CMD_API_KEY)"
+                ? "•••••••••••••••• (tersimpan — tempel untuk mengganti)"
+                : "Tempel kunci API Command Code (CMD_API_KEY)"
             }
             autoComplete="new-password"
           />
@@ -284,46 +278,46 @@ export function AISettingsPanel() {
           onChange={(event) => setEnabled(event.target.checked)}
           className="h-4 w-4 accent-[var(--accent)]"
         />
-        <span>Enable AI Coach, weekly review, and adaptive proposals</span>
+        <span>Aktifkan AI Coach, ulasan mingguan, dan usulan adaptif</span>
       </label>
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button onClick={() => void save()} disabled={busy}>
-          {busy ? "Working…" : "Save AI settings"}
+          {busy ? "Memproses…" : "Simpan pengaturan AI"}
         </Button>
         <Button variant="ghost" onClick={() => void testConnection()} disabled={busy}>
-          Test connection
+          Uji koneksi
         </Button>
         <Button variant="danger" onClick={() => void disconnect()} disabled={busy}>
-          Disconnect
+          Putuskan koneksi
         </Button>
       </div>
 
       {usage ? (
         <div className="mt-5 rounded-[1rem] border border-[var(--border)] bg-[var(--surface)]/50 px-4 py-3">
-          <p className="section-label">Usage today ({usage.date})</p>
+          <p className="section-label">Penggunaan hari ini ({usage.date})</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-4">
             <div>
               <p className="metric-figure text-lg font-bold">
-                {usage.totalTokens.toLocaleString()}
+                {usage.totalTokens.toLocaleString("id-ID")}
               </p>
-              <p className="text-[0.65rem] text-[var(--muted)]">tokens</p>
+              <p className="text-[0.65rem] text-[var(--muted)]">token</p>
             </div>
             <div>
               <p className="metric-figure text-lg font-bold">{usage.requestCount}</p>
-              <p className="text-[0.65rem] text-[var(--muted)]">requests</p>
+              <p className="text-[0.65rem] text-[var(--muted)]">permintaan</p>
             </div>
             <div>
               <p className="metric-figure text-lg font-bold">{usage.failedCount}</p>
-              <p className="text-[0.65rem] text-[var(--muted)]">failed</p>
+              <p className="text-[0.65rem] text-[var(--muted)]">gagal</p>
             </div>
             <div>
               <p className="metric-figure text-lg font-bold">
                 {usage.dailyTokenLimit == null
                   ? "∞"
-                  : usage.remainingTokens?.toLocaleString()}
+                  : usage.remainingTokens?.toLocaleString("id-ID")}
               </p>
-              <p className="text-[0.65rem] text-[var(--muted)]">tokens left</p>
+              <p className="text-[0.65rem] text-[var(--muted)]">token tersisa</p>
             </div>
           </div>
           {usedShare != null ? (
@@ -338,7 +332,7 @@ export function AISettingsPanel() {
           ) : null}
           {usage.limitReached ? (
             <p className="mt-2 text-xs text-[var(--danger)]">
-              Daily token limit reached. AI falls back to deterministic summaries.
+              Batas token harian tercapai. AI beralih ke ringkasan deterministik.
             </p>
           ) : null}
         </div>

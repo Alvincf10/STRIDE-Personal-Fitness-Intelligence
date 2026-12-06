@@ -109,10 +109,40 @@ const TYPE_LABELS: Record<GoalType, string> = {
   "1k": "1K",
   "5k": "5K",
   "10k": "10K",
-  half_marathon: "Half marathon",
-  marathon: "Marathon",
-  custom: "Custom",
+  half_marathon: "Setengah maraton",
+  marathon: "Maraton",
+  custom: "Kustom",
 };
+
+const UI_LABELS: Record<string, string> = {
+  active: "aktif",
+  paused: "dijeda",
+  completed: "selesai",
+  cancelled: "dibatalkan",
+  sufficient: "cukup",
+  limited: "terbatas",
+  insufficient: "belum cukup",
+  high: "tinggi",
+  medium: "sedang",
+  low: "rendah",
+  ok: "baik",
+  weak: "lemah",
+  race: "lomba",
+  taper: "pengurangan",
+  base: "dasar",
+  build: "peningkatan",
+  peak: "puncak",
+  long_run: "lari panjang",
+  interval: "interval",
+  tempo: "tempo",
+  easy: "ringan",
+  recovery: "pemulihan",
+  rest: "istirahat",
+};
+
+function uiLabel(value: string) {
+  return UI_LABELS[value] ?? value.replaceAll("_", " ");
+}
 
 const PHASE_TONE: Record<string, "neutral" | "accent" | "warning"> = {
   race: "accent",
@@ -138,7 +168,7 @@ function toDateInput(iso?: string) {
 }
 
 function planDayLabel(date: string) {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("id-ID", {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -147,7 +177,7 @@ function planDayLabel(date: string) {
 }
 
 function planDateLabel(date: string) {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -198,7 +228,7 @@ export default function GoalsRacesPage() {
       const data = await apiGet<GoalProgress[]>("/api/v1/goals/progress");
       setItems(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load goals");
+      setError(err instanceof Error ? err.message : "Gagal memuat target");
     } finally {
       setLoading(false);
     }
@@ -221,7 +251,7 @@ export default function GoalsRacesPage() {
     setError(null);
     const meters = distanceFor(type, customKm);
     if (type === "custom" && meters == null) {
-      setError("Custom goal needs a target distance in km.");
+      setError("Target kustom memerlukan jarak dalam km.");
       return;
     }
     try {
@@ -236,7 +266,7 @@ export default function GoalsRacesPage() {
       setTargetDate("");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create goal");
+      setError(err instanceof Error ? err.message : "Tidak dapat membuat target");
     }
   }
 
@@ -250,7 +280,7 @@ export default function GoalsRacesPage() {
     setError(null);
     const meters = distanceFor(edit.type, edit.customKm);
     if (edit.type === "custom" && meters == null) {
-      setError("Custom goal needs a target distance in km.");
+      setError("Target kustom memerlukan jarak dalam km.");
       return;
     }
     setBusyId(goalId);
@@ -268,7 +298,7 @@ export default function GoalsRacesPage() {
       setEdit(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save goal");
+      setError(err instanceof Error ? err.message : "Tidak dapat menyimpan target");
     } finally {
       setBusyId(null);
     }
@@ -281,12 +311,12 @@ export default function GoalsRacesPage() {
       });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update date");
+      setError(err instanceof Error ? err.message : "Tidak dapat memperbarui tanggal");
     }
   }
 
   async function remove(goal: GoalProgress["goal"]) {
-    if (!window.confirm(`Delete goal "${goal.title}"?`)) return;
+    if (!window.confirm(`Hapus target "${goal.title}"?`)) return;
     setBusyId(goal._id);
     try {
       await apiSend(`/api/v1/goals/${goal._id}`, "DELETE");
@@ -296,7 +326,7 @@ export default function GoalsRacesPage() {
       }
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete goal");
+      setError(err instanceof Error ? err.message : "Tidak dapat menghapus target");
     } finally {
       setBusyId(null);
     }
@@ -307,15 +337,15 @@ export default function GoalsRacesPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Goals & Races"
-        title="Aim with evidence"
-        description="Set a distance goal and race date. STRIDE builds a periodized plan toward race day from your recent volume, and shows predictions only when enough evidence exists."
+        eyebrow="Target & Lomba"
+        title="Tetapkan target berdasarkan data"
+        description="Tetapkan target jarak dan tanggal lomba. STRIDE menyusun rencana periodisasi menuju hari lomba berdasarkan volume latihan terbaru, serta hanya menampilkan prediksi jika data mencukupi."
       />
       {loading ? <LoadingState /> : null}
       {error ? <ErrorState message={error} /> : null}
 
       <Panel className="mb-4">
-        <h2 className="text-lg font-bold">New goal</h2>
+        <h2 className="text-lg font-bold">Target baru</h2>
         <form
           className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={onCreate}
@@ -323,7 +353,7 @@ export default function GoalsRacesPage() {
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Goal title"
+            placeholder="Nama target"
             required
           />
           <Select
@@ -351,34 +381,34 @@ export default function GoalsRacesPage() {
             <Input
               value={formatDistance(distanceFor(type, ""), "km")}
               readOnly
-              aria-label="Target distance"
+              aria-label="Jarak target"
             />
           )}
-          <Button type="submit">Create goal</Button>
+          <Button type="submit">Buat target</Button>
           <div className="sm:col-span-2 lg:col-span-3">
             <label className="mb-1 block text-xs text-[var(--muted)]">
-              Race date
+              Tanggal lomba
             </label>
             <Input
               type="date"
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
-              aria-label="Race date"
+              aria-label="Tanggal lomba"
             />
           </div>
         </form>
         <p className="mt-2 text-xs text-[var(--muted)]">
           {createPreviewMeters
-            ? `Target distance ${formatDistance(createPreviewMeters, "km")}. `
-            : "Enter a target distance in km. "}
-          Add a race date to generate a training schedule toward it.
+            ? `Jarak target ${formatDistance(createPreviewMeters, "km")}. `
+            : "Masukkan jarak target dalam km. "}
+          Tambahkan tanggal lomba untuk membuat jadwal latihan menuju target tersebut.
         </p>
       </Panel>
 
       {!loading && items.length === 0 ? (
         <EmptyState
-          title="No goals yet"
-          body="Create a 5K or 10K goal to track progress against your real runs."
+          title="Belum ada target"
+          body="Buat target 5K atau 10K untuk memantau progres berdasarkan lari aktual Anda."
         />
       ) : (
         <div className="space-y-3">
@@ -387,9 +417,11 @@ export default function GoalsRacesPage() {
             return (
               <Panel key={goal._id} hero>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="accent">{goal.type}</Badge>
-                  <Badge>{goal.status}</Badge>
-                  <Badge tone="warning">{progress.confidence}</Badge>
+                  <Badge tone="accent">
+                    {TYPE_LABELS[goal.type as GoalType] ?? uiLabel(goal.type)}
+                  </Badge>
+                  <Badge>{uiLabel(goal.status)}</Badge>
+                  <Badge tone="warning">{uiLabel(progress.confidence)}</Badge>
                   <div className="ml-auto flex gap-2">
                     {isEditing ? null : (
                       <Button
@@ -397,7 +429,7 @@ export default function GoalsRacesPage() {
                         onClick={() => startEdit(goal)}
                         disabled={busyId === goal._id}
                       >
-                        Edit
+                        Ubah
                       </Button>
                     )}
                     <Button
@@ -405,21 +437,21 @@ export default function GoalsRacesPage() {
                       onClick={() => void remove(goal)}
                       disabled={busyId === goal._id}
                     >
-                      Delete
+                      Hapus
                     </Button>
                   </div>
                 </div>
 
                 {isEditing && edit ? (
                   <div className="mt-4 rounded-[1rem] border border-[var(--border)] bg-[var(--surface)]/60 p-3">
-                    <p className="section-label">Edit goal</p>
+                    <p className="section-label">Ubah target</p>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <Input
                         value={edit.title}
                         onChange={(e) =>
                           setEdit({ ...edit, title: e.target.value })
                         }
-                        placeholder="Goal title"
+                        placeholder="Nama target"
                       />
                       <Select
                         value={edit.type}
@@ -455,7 +487,7 @@ export default function GoalsRacesPage() {
                             "km"
                           )}
                           readOnly
-                          aria-label="Target distance"
+                          aria-label="Jarak target"
                         />
                       )}
                       <Select
@@ -464,10 +496,10 @@ export default function GoalsRacesPage() {
                           setEdit({ ...edit, status: e.target.value })
                         }
                       >
-                        <option value="active">active</option>
-                        <option value="paused">paused</option>
-                        <option value="completed">completed</option>
-                        <option value="cancelled">cancelled</option>
+                        <option value="active">aktif</option>
+                        <option value="paused">dijeda</option>
+                        <option value="completed">selesai</option>
+                        <option value="cancelled">dibatalkan</option>
                       </Select>
                       <div className="sm:col-span-2">
                         <Input
@@ -476,7 +508,7 @@ export default function GoalsRacesPage() {
                           onChange={(e) =>
                             setEdit({ ...edit, date: e.target.value })
                           }
-                          aria-label="Race date"
+                          aria-label="Tanggal lomba"
                         />
                       </div>
                       <div className="flex gap-2">
@@ -484,7 +516,7 @@ export default function GoalsRacesPage() {
                           onClick={() => void saveEdit(goal._id)}
                           disabled={busyId === goal._id}
                         >
-                          {busyId === goal._id ? "Saving…" : "Save"}
+                          {busyId === goal._id ? "Menyimpan…" : "Simpan"}
                         </Button>
                         <Button
                           variant="ghost"
@@ -493,7 +525,7 @@ export default function GoalsRacesPage() {
                             setEdit(null);
                           }}
                         >
-                          Cancel
+                          Batal
                         </Button>
                       </div>
                     </div>
@@ -515,7 +547,7 @@ export default function GoalsRacesPage() {
                         className="text-xs text-[var(--muted)]"
                         htmlFor={`date-${goal._id}`}
                       >
-                        Race date
+                        Tanggal lomba
                       </label>
                       <Input
                         id={`date-${goal._id}`}
@@ -528,29 +560,29 @@ export default function GoalsRacesPage() {
                       />
                       {progress.plan?.daysToRace != null ? (
                         <Badge tone="accent">
-                          {progress.plan.daysToRace} days to go
+                          {progress.plan.daysToRace} hari lagi
                         </Badge>
                       ) : null}
                     </div>
 
                     <div className="mt-4 rounded-[1rem] border border-[var(--border)] bg-[var(--surface)]/60 p-3 text-sm">
-                      <p className="section-label">Estimate</p>
+                      <p className="section-label">Estimasi</p>
                       <p className="metric-figure mt-2 text-2xl font-bold">
                         {progress.estimateRangeSeconds
                           ? `${formatDuration(progress.estimateRangeSeconds.low)} – ${formatDuration(progress.estimateRangeSeconds.high)}`
-                          : "Withheld"}
+                          : "Belum ditampilkan"}
                       </p>
                       <p className="mt-2 text-[var(--muted)]">
                         {progress.note}
                       </p>
                       {progress.method ? (
                         <p className="mt-1 text-xs text-[var(--muted)]">
-                          Method: {progress.method}
+                          Metode: {progress.method}
                         </p>
                       ) : null}
                       {progress.bestDistanceMeters != null ? (
                         <p className="mt-1 text-xs text-[var(--muted)]">
-                          Evidence run:{" "}
+                          Lari acuan:{" "}
                           {formatDistance(progress.bestDistanceMeters, "km")}
                         </p>
                       ) : null}
@@ -569,7 +601,7 @@ export default function GoalsRacesPage() {
                                         : "neutral"
                                   }
                                 >
-                                  {f.status}
+                                  {uiLabel(f.status)}
                                 </Badge>
                               </span>
                               <span className="metric-figure text-[var(--muted)]">
@@ -584,14 +616,14 @@ export default function GoalsRacesPage() {
                     {progress.plan ? (
                       <div className="mt-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="text-lg font-bold">Training plan</h3>
+                          <h3 className="text-lg font-bold">Rencana latihan</h3>
                           {progress.plan.available ? (
                             <div className="flex flex-wrap gap-2">
                               <Badge tone="accent">
-                                Peak {progress.plan.peakWeeklyKm} km/wk
+                                Puncak {progress.plan.peakWeeklyKm} km/minggu
                               </Badge>
                               <Badge>
-                                Longest {progress.plan.peakLongRunKm} km
+                                Terjauh {progress.plan.peakLongRunKm} km
                               </Badge>
                               <Badge
                                 tone={
@@ -601,11 +633,14 @@ export default function GoalsRacesPage() {
                                     : "warning"
                                 }
                               >
-                                {progress.plan.dataBasis.dataSufficiency} data
+                                Data{" "}
+                                {uiLabel(
+                                  progress.plan.dataBasis.dataSufficiency
+                                )}
                               </Badge>
                               {progress.plan.appliedAdjustment ? (
                                 <Badge tone="accent">
-                                  AI approved adjustment
+                                  Penyesuaian disetujui AI
                                 </Badge>
                               ) : null}
                             </div>
@@ -615,22 +650,22 @@ export default function GoalsRacesPage() {
                         {!progress.plan.available ? (
                           <p className="mt-2 text-sm text-[var(--muted)]">
                             {progress.plan.reason ??
-                              "Add a future race date to build a plan."}
+                              "Tambahkan tanggal lomba mendatang untuk membuat rencana."}
                           </p>
                         ) : (
                           <>
                             <p className="mt-1 text-sm text-[var(--muted)]">
-                              {progress.plan.weeksToRace} weeks · from{" "}
-                              {progress.plan.currentWeeklyKm.toFixed(1)} km/week
-                              recent volume · longest recent run{" "}
+                              {progress.plan.weeksToRace} minggu · dari{" "}
+                              {progress.plan.currentWeeklyKm.toFixed(1)} km/minggu
+                              {" "}· volume terbaru · lari terjauh terbaru{" "}
                               {progress.plan.longestRecentKm.toFixed(1)} km.
                             </p>
                             <p className="mt-1 text-sm text-[var(--text)]">
-                              Long runs ramp{" "}
+                              Jarak lari panjang meningkat dari{" "}
                               {progress.plan.longestRecentKm.toFixed(1)} km →{" "}
                               {progress.plan.peakLongRunKm} km
                               {goal.targetDistanceMeters
-                                ? ` (race ${
+                                ? ` (lomba ${
                                     Math.round(
                                       (goal.targetDistanceMeters / 1000) * 10
                                     ) / 10
@@ -648,23 +683,23 @@ export default function GoalsRacesPage() {
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                       <span className="text-sm font-semibold">
-                                        Week {week.index + 1}
+                                        Minggu {week.index + 1}
                                       </span>
                                       <Badge
                                         tone={
                                           PHASE_TONE[week.phase] ?? "neutral"
                                         }
                                       >
-                                        {week.phase}
+                                        {uiLabel(week.phase)}
                                       </Badge>
                                       {week.isCutback ? (
-                                        <Badge tone="warning">cutback</Badge>
+                                        <Badge tone="warning">pengurangan</Badge>
                                       ) : null}
                                     </div>
                                     <span className="metric-figure text-xs text-[var(--muted)]">
                                       {planDateLabel(week.weekStart)} →{" "}
                                       {planDateLabel(week.weekEnd)} ·{" "}
-                                      {week.targetVolumeKm} km · long{" "}
+                                      {week.targetVolumeKm} km · lari panjang{" "}
                                       {week.longRunKm} km
                                     </span>
                                   </div>
@@ -706,7 +741,7 @@ export default function GoalsRacesPage() {
                                                 "neutral"
                                               }
                                             >
-                                              {wo.type.replaceAll("_", " ")}
+                                              {uiLabel(wo.type)}
                                             </Badge>
                                           </div>
                                           <p className="mt-1 text-[0.7rem] text-[var(--muted)]">

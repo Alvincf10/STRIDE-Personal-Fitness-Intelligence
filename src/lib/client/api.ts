@@ -43,9 +43,31 @@ function writeCache(path: string, data: unknown, ttlMs: number) {
   memoryCache.set(path, { data, expiresAt: Date.now() + ttlMs });
 }
 
+async function parseApiJson<T>(
+  res: Response
+): Promise<ApiSuccess<T> | ApiFailure> {
+  const text = await res.text();
+  if (!text) {
+    throw new Error(
+      res.ok
+        ? "Empty response from server."
+        : `Request failed (${res.status}).`
+    );
+  }
+  try {
+    return JSON.parse(text) as ApiSuccess<T> | ApiFailure;
+  } catch {
+    throw new Error(
+      res.ok
+        ? "Invalid JSON response from server."
+        : `Request failed (${res.status}).`
+    );
+  }
+}
+
 async function fetchJson<T>(path: string): Promise<T> {
   const res = await fetch(path, { cache: "no-store" });
-  const json = (await res.json()) as ApiSuccess<T> | ApiFailure;
+  const json = await parseApiJson<T>(res);
   if (!res.ok || !json.success) {
     const message =
       !json.success ? json.error.message : `Request failed (${res.status})`;
@@ -120,7 +142,7 @@ export async function apiSend<T>(
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
-  const json = (await res.json()) as ApiSuccess<T> | ApiFailure;
+  const json = await parseApiJson<T>(res);
   if (!res.ok || !json.success) {
     const message =
       !json.success ? json.error.message : `Request failed (${res.status})`;

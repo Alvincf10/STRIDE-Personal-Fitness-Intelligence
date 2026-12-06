@@ -10,17 +10,17 @@ import { Button } from "@/components/shared/ui";
 import { MobileNav } from "@/components/dashboard/mobile-nav";
 
 const NAV = [
-  { href: "/home", label: "Home" },
-  { href: "/activities", label: "My Activities" },
-  { href: "/performance", label: "Performance" },
-  { href: "/recovery", label: "Recovery" },
+  { href: "/home", label: "Beranda" },
+  { href: "/activities", label: "Aktivitas Saya" },
+  { href: "/performance", label: "Performa" },
+  { href: "/recovery", label: "Pemulihan" },
   { href: "/coach", label: "Coach" },
   { href: "/ai-coach", label: "AI Coach" },
-  { href: "/weekly-review", label: "Weekly Review" },
-  { href: "/goals-races", label: "Goals & Races" },
-  { href: "/journey", label: "My Journey" },
-  { href: "/data-quality", label: "Data Quality" },
-  { href: "/settings", label: "Settings & Garmin" },
+  { href: "/weekly-review", label: "Ulasan Mingguan" },
+  { href: "/goals-races", label: "Target & Race" },
+  { href: "/journey", label: "Perjalanan Saya" },
+  { href: "/data-quality", label: "Kualitas Data" },
+  { href: "/settings", label: "Pengaturan & Garmin" },
 ];
 
 export function Sidebar() {
@@ -38,14 +38,14 @@ export function Sidebar() {
     <>
       <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)]/80 backdrop-blur-sm md:flex md:flex-col">
         <div className="px-5 py-6">
-          <Link href="/home" className="block" aria-label="STRIDE home">
+          <Link href="/home" className="block" aria-label="Beranda STRIDE">
             <BrandLogo />
           </Link>
           <p className="mt-2 text-xs text-[var(--muted)]">
-            Fitness intelligence
+            Inteligensi kebugaran
           </p>
         </div>
-        <nav className="flex flex-1 flex-col gap-1 px-3 pb-4" aria-label="Primary">
+        <nav className="flex flex-1 flex-col gap-1 px-3 pb-4" aria-label="Utama">
           {NAV.map((item) => {
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -69,7 +69,7 @@ export function Sidebar() {
         </nav>
         <div className="p-3">
           <Button variant="ghost" className="w-full" onClick={logout}>
-            Sign out
+            Keluar
           </Button>
         </div>
       </aside>

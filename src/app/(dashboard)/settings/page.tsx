@@ -63,7 +63,7 @@ export default function SettingsPage() {
         await refresh();
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load settings");
+          setError(err instanceof Error ? err.message : "Gagal memuat pengaturan");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -87,9 +87,9 @@ export default function SettingsPage() {
         weeklyDistanceGoalKm: settings.weeklyDistanceGoalKm ?? null,
       });
       setSettings(updated);
-      setMessage("Preferences saved.");
+      setMessage("Preferensi berhasil disimpan.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : "Gagal menyimpan");
     }
   }
 
@@ -101,9 +101,9 @@ export default function SettingsPage() {
       await apiSend("/api/v1/garmin/connect", "POST", { apiKey });
       setApiKey("");
       await refresh();
-      setMessage("Garmin credentials stored encrypted. Test the connection next.");
+      setMessage("Kredensial Garmin disimpan secara terenkripsi. Selanjutnya, uji koneksi.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Connect failed");
+      setError(err instanceof Error ? err.message : "Gagal menghubungkan");
     }
   }
 
@@ -112,10 +112,10 @@ export default function SettingsPage() {
     setError(null);
     try {
       await apiSend("/api/v1/garmin/test", "POST");
-      setMessage("Connection looks good.");
+      setMessage("Koneksi berfungsi dengan baik.");
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Test failed");
+      setError(err instanceof Error ? err.message : "Pengujian gagal");
       await refresh();
     }
   }
@@ -123,7 +123,7 @@ export default function SettingsPage() {
   async function disconnect() {
     await apiSend("/api/v1/garmin/disconnect", "DELETE");
     await refresh();
-    setMessage("Garmin disconnected. Stored credentials removed.");
+    setMessage("Garmin terputus. Kredensial tersimpan telah dihapus.");
   }
 
   async function syncNow() {
@@ -132,13 +132,13 @@ export default function SettingsPage() {
     try {
       await apiSend("/api/v1/sync/activities", "POST");
       setMessage(
-        "Activity sync queued (all Garmin activity types for multi-sport)."
+        "Sinkronisasi aktivitas masuk antrean (semua jenis aktivitas Garmin untuk multiolahraga)."
       );
       setTimeout(() => {
         void refresh();
       }, 1200);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sync failed");
+      setError(err instanceof Error ? err.message : "Sinkronisasi gagal");
     }
   }
 
@@ -147,12 +147,12 @@ export default function SettingsPage() {
     setError(null);
     try {
       await apiSend("/api/v1/sync/health", "POST");
-      setMessage("Health sync queued (Body Battery, stress, sleep, steps).");
+      setMessage("Sinkronisasi kesehatan masuk antrean (Body Battery, stres, tidur, langkah).");
       setTimeout(() => {
         void refresh();
       }, 1200);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Health sync failed");
+      setError(err instanceof Error ? err.message : "Sinkronisasi kesehatan gagal");
     }
   }
 
@@ -166,21 +166,21 @@ export default function SettingsPage() {
         failed: number;
       }>("/api/v1/fit/parse", "POST", { all: true, limit: 50 });
       setMessage(
-        `FIT parse: ${result.parsed}/${result.attempted} ok${
-          result.failed ? ` · ${result.failed} failed` : ""
+        `Penguraian FIT: ${result.parsed}/${result.attempted} berhasil${
+          result.failed ? ` · ${result.failed} gagal` : ""
         }.`
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "FIT parse failed");
+      setError(err instanceof Error ? err.message : "Penguraian FIT gagal");
     }
   }
 
   return (
     <div>
       <PageHeader
-        eyebrow="Profile & Settings"
-        title="Make it yours"
-        description="Garmin connection, HR zones, timezone, units, and sync controls."
+        eyebrow="Profil & Pengaturan"
+        title="Sesuaikan dengan kebutuhan Anda"
+        description="Koneksi Garmin, HR zones, zona waktu, satuan, dan kontrol sinkronisasi."
       />
       {loading ? <LoadingState /> : null}
       {error ? <ErrorState message={error} /> : null}
@@ -193,15 +193,15 @@ export default function SettingsPage() {
       {settings ? (
         <div className="space-y-4">
           <Panel>
-            <h2 className="text-lg font-bold">Data Quality</h2>
+            <h2 className="text-lg font-bold">Kualitas Data</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Sync freshness, metric coverage, and which analyses are ready.
+              Kebaruan sinkronisasi, cakupan metrik, dan analisis yang siap digunakan.
             </p>
             <Link
               href="/data-quality"
               className="mt-3 inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-[var(--border)] px-4 text-sm font-semibold text-[var(--accent)]"
             >
-              Open Data Quality Center
+              Buka Pusat Kualitas Data
             </Link>
           </Panel>
 
@@ -209,7 +209,7 @@ export default function SettingsPage() {
 
           <Panel hero>
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold">Garmin connection</h2>
+              <h2 className="text-lg font-bold">Koneksi Garmin</h2>
               <Badge
                 tone={
                   garmin?.status === "connected"
@@ -219,14 +219,20 @@ export default function SettingsPage() {
                       : "neutral"
                 }
               >
-                {garmin?.status ?? "unknown"}
+                {garmin?.status === "connected"
+                  ? "terhubung"
+                  : garmin?.status === "error"
+                    ? "galat"
+                    : garmin?.status === "expired"
+                      ? "kedaluwarsa"
+                      : garmin?.status ?? "tidak diketahui"}
               </Badge>
             </div>
             <p className="text-sm text-[var(--muted)]">
-              Last successful sync:{" "}
+              Sinkronisasi terakhir yang berhasil:{" "}
               {sync?.lastSuccessfulSyncAt
-                ? new Date(sync.lastSuccessfulSyncAt).toLocaleString()
-                : "Never"}
+                ? new Date(sync.lastSuccessfulSyncAt).toLocaleString("id-ID")
+                : "Belum pernah"}
             </p>
             {sync?.last?.status === "failed" ? (
               <p className="mt-2 text-sm text-[var(--danger)]">
@@ -236,41 +242,41 @@ export default function SettingsPage() {
 
             <form className="mt-4 space-y-3" onSubmit={connectGarmin}>
               <label className="block space-y-1 text-sm">
-                <span className="text-[var(--muted)]">Personal API key</span>
+                <span className="text-[var(--muted)]">Kunci API pribadi</span>
                 <Input
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="Stored encrypted at rest"
+                  placeholder="Disimpan terenkripsi"
                   required
                 />
               </label>
               <div className="flex flex-wrap gap-2">
-                <Button type="submit">Save credentials</Button>
+                <Button type="submit">Simpan kredensial</Button>
                 <Button type="button" variant="ghost" onClick={testConnection}>
-                  Test connection
+                  Uji koneksi
                 </Button>
                 <Button type="button" variant="ghost" onClick={syncNow}>
-                  Sync activities
+                  Sinkronkan aktivitas
                 </Button>
                 <Button type="button" variant="ghost" onClick={syncHealth}>
-                  Sync health
+                  Sinkronkan kesehatan
                 </Button>
                 <Button type="button" variant="ghost" onClick={parseStoredFits}>
-                  Parse stored FITs
+                  Uraikan FIT tersimpan
                 </Button>
                 <Button type="button" variant="danger" onClick={disconnect}>
-                  Disconnect
+                  Putuskan koneksi
                 </Button>
               </div>
             </form>
           </Panel>
 
           <Panel>
-            <h2 className="mb-3 text-lg font-bold">Preferences</h2>
+            <h2 className="mb-3 text-lg font-bold">Preferensi</h2>
             <form className="space-y-3" onSubmit={saveSettings}>
               <label className="block space-y-1 text-sm">
-                <span className="text-[var(--muted)]">Timezone</span>
+                <span className="text-[var(--muted)]">Zona waktu</span>
                 <Input
                   value={settings.timezone}
                   onChange={(e) =>
@@ -279,7 +285,7 @@ export default function SettingsPage() {
                 />
               </label>
               <label className="block space-y-1 text-sm">
-                <span className="text-[var(--muted)]">Distance unit</span>
+                <span className="text-[var(--muted)]">Satuan jarak</span>
                 <Select
                   value={settings.distanceUnit}
                   onChange={(e) =>
@@ -294,7 +300,7 @@ export default function SettingsPage() {
                 </Select>
               </label>
               <label className="block space-y-1 text-sm">
-                <span className="text-[var(--muted)]">Pace unit</span>
+                <span className="text-[var(--muted)]">Satuan pace</span>
                 <Select
                   value={settings.paceUnit}
                   onChange={(e) =>
@@ -310,7 +316,7 @@ export default function SettingsPage() {
               </label>
               <label className="block space-y-1 text-sm">
                 <span className="text-[var(--muted)]">
-                  Weekly distance goal (km, optional)
+                  Target jarak mingguan (km, opsional)
                 </span>
                 <Input
                   type="number"
@@ -327,7 +333,7 @@ export default function SettingsPage() {
                   }
                 />
               </label>
-              <Button type="submit">Save preferences</Button>
+              <Button type="submit">Simpan preferensi</Button>
             </form>
           </Panel>
 

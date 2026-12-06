@@ -25,13 +25,13 @@ export function LoginForm() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setError(json?.error?.message ?? "Sign-in failed.");
+        setError(json?.error?.message ?? "Gagal masuk.");
         return;
       }
       router.replace(search.get("next") || "/home");
       router.refresh();
     } catch {
-      setError("Could not reach the server.");
+      setError("Tidak dapat terhubung ke server.");
     } finally {
       setLoading(false);
     }
@@ -40,13 +40,15 @@ export function LoginForm() {
   return (
     <Panel hero className="w-full max-w-md">
       <BrandLogo className="h-10 w-auto" />
-      <h1 className="mt-5 text-3xl font-extrabold tracking-tight">Welcome back</h1>
+      <h1 className="mt-5 text-3xl font-extrabold tracking-tight">
+        Selamat datang kembali
+      </h1>
       <p className="mt-2 text-sm text-[var(--muted)]">
-        Single-owner access. Sign in to your personal fitness companion.
+        Akses khusus pemilik. Masuk ke pendamping kebugaran pribadi Anda.
       </p>
       <form className="mt-6 space-y-4" onSubmit={onSubmit}>
         <label className="block space-y-1 text-sm">
-          <span className="text-[var(--muted)]">Username</span>
+          <span className="text-[var(--muted)]">Nama pengguna</span>
           <Input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -55,7 +57,7 @@ export function LoginForm() {
           />
         </label>
         <label className="block space-y-1 text-sm">
-          <span className="text-[var(--muted)]">Password</span>
+          <span className="text-[var(--muted)]">Kata sandi</span>
           <Input
             type="password"
             value={password}
@@ -70,7 +72,7 @@ export function LoginForm() {
           </p>
         ) : null}
         <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Signing in…" : "Enter dashboard"}
+          {loading ? "Sedang masuk…" : "Masuk ke dasbor"}
         </Button>
       </form>
     </Panel>

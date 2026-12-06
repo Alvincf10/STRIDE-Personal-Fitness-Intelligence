@@ -10,11 +10,14 @@ export type MetricCarouselItem = {
 };
 
 export function MetricCarousel({ items }: { items: MetricCarouselItem[] }) {
-  const visible = items.filter((item) => item.available || item.value === "Unavailable");
+  const visible = items.filter(
+    (item) => item.available || item.value === "Tidak tersedia"
+  );
   if (!visible.length) {
     return (
       <p className="text-sm text-[var(--muted)]">
-        Key metrics appear after sync lands usable data.
+        Metrik utama akan muncul setelah sinkronisasi memuat data yang dapat
+        digunakan.
       </p>
     );
   }
@@ -23,7 +26,7 @@ export function MetricCarousel({ items }: { items: MetricCarouselItem[] }) {
     <div
       className="metric-carousel -mx-4 flex gap-3 overflow-x-auto px-4 pb-1"
       role="list"
-      aria-label="Key metrics"
+      aria-label="Metrik utama"
     >
       {visible.map((item) => (
         <article

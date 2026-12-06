@@ -42,7 +42,7 @@ export default function RunningPage() {
         if (!cancelled) setItems(data.items);
       } catch (err) {
         if (!cancelled && peekApiCache(ACTIVITIES_PATH) === undefined) {
-          setError(err instanceof Error ? err.message : "Failed to load runs");
+          setError(err instanceof Error ? err.message : "Gagal memuat aktivitas lari");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -57,17 +57,17 @@ export default function RunningPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="My Activities"
-        title="Every step, saved"
-        description="Distance, pace, time, and heart rate from your Garmin activities. Easy / moderate / intense labels use average HR when available."
+        eyebrow="Aktivitas Saya"
+        title="Setiap langkah, tersimpan"
+        description="Jarak, pace, waktu, dan detak jantung dari aktivitas Garmin Anda. Label ringan / sedang / intens menggunakan HR rata-rata jika tersedia."
         actions={
           <Link href="/activities/compare">
-            <Button variant="ghost">Compare runs</Button>
+            <Button variant="ghost">Bandingkan lari</Button>
           </Link>
         }
       />
       {loading && items.length === 0 ? (
-        <LoadingState label="Loading your runs…" />
+        <LoadingState label="Memuat aktivitas lari Anda…" />
       ) : null}
       {error && items.length === 0 ? <ErrorState message={error} /> : null}
       {items.length > 0 ? (
@@ -87,8 +87,8 @@ export default function RunningPage() {
         </div>
       ) : !loading && !error ? (
         <EmptyState
-          title="No runs stored"
-          body="After Garmin sync succeeds, your activities land here as cards."
+          title="Belum ada aktivitas lari"
+          body="Setelah sinkronisasi Garmin berhasil, aktivitas Anda akan tampil di sini sebagai kartu."
         />
       ) : null}
     </div>

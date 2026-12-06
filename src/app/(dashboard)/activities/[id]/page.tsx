@@ -117,7 +117,7 @@ export default function ActivityDetailPage() {
         if (!cancelled) setData(result);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load activity");
+          setError(err instanceof Error ? err.message : "Gagal memuat aktivitas");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -154,12 +154,12 @@ export default function ActivityDetailPage() {
         };
       }>("/api/v1/fit/download", "POST", { activityId: params.id });
       const parseBit = artifact.parse
-        ? ` · parsed ${artifact.parse.recordCount ?? 0} records / ${artifact.parse.routePoints ?? 0} route pts`
+        ? ` · ${artifact.parse.recordCount ?? 0} rekaman diurai / ${artifact.parse.routePoints ?? 0} titik rute`
         : "";
       setFitNote(
         artifact.sanitizedError
           ? artifact.sanitizedError
-          : `FIT ${artifact.status ?? "stored"}${
+          : `FIT ${artifact.status ?? "tersimpan"}${
               artifact.byteSize != null ? ` · ${artifact.byteSize} bytes` : ""
             }${
               artifact.checksumSha256
@@ -172,7 +172,7 @@ export default function ActivityDetailPage() {
       );
       setData(refreshed);
     } catch (err) {
-      setFitNote(err instanceof Error ? err.message : "FIT download failed");
+      setFitNote(err instanceof Error ? err.message : "Gagal mengunduh FIT");
     } finally {
       setFitBusy(false);
     }
@@ -181,12 +181,12 @@ export default function ActivityDetailPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Run detail"
-        title={a?.activityName || "Activity"}
+        eyebrow="Detail lari"
+        title={a?.activityName || "Aktivitas"}
         description={
           a
-            ? `${new Date(a.startedAt).toLocaleString()} · ${evaluation?.sourceLabel ?? "Garmin"}`
-            : "Loading your run…"
+            ? `${new Date(a.startedAt).toLocaleString("id-ID")} · ${evaluation?.sourceLabel ?? "Garmin"}`
+            : "Memuat aktivitas lari Anda…"
         }
         actions={
           a ? (
@@ -198,7 +198,7 @@ export default function ActivityDetailPage() {
                 onClick={downloadFit}
                 disabled={fitBusy}
               >
-                {fitBusy ? "FIT…" : "Download FIT"}
+                {fitBusy ? "FIT…" : "Unduh FIT"}
               </button>
             </div>
           ) : undefined
@@ -210,31 +210,31 @@ export default function ActivityDetailPage() {
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
-              label="Distance"
+              label="Jarak"
               value={formatDistance(a.distanceMeters, "km")}
               size="lg"
             />
             <MetricCard
-              label="Duration"
+              label="Durasi"
               value={formatDuration(a.durationSeconds)}
             />
             <MetricCard
-              label="Avg pace"
+              label="Pace rata-rata"
               value={formatPace(a.averagePaceSecPerKm, "min/km")}
             />
             <MetricCard
-              label="Avg HR"
+              label="HR rata-rata"
               value={
                 a.averageHeartRateBpm != null
                   ? `${Math.round(a.averageHeartRateBpm)} bpm`
-                  : "Unavailable"
+                  : "Tidak tersedia"
               }
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
-              label="Max HR"
+              label="HR maksimum"
               value={
                 a.maxHeartRateBpm != null
                   ? `${Math.round(a.maxHeartRateBpm)} bpm`
@@ -242,7 +242,7 @@ export default function ActivityDetailPage() {
               }
             />
             <MetricCard
-              label="Cadence"
+              label="Kadensi"
               value={
                 a.averageCadenceSpm != null
                   ? `${Math.round(a.averageCadenceSpm)} spm`
@@ -250,7 +250,7 @@ export default function ActivityDetailPage() {
               }
             />
             <MetricCard
-              label="Elevation"
+              label="Elevasi"
               value={
                 a.elevationGainMeters != null
                   ? `${Math.round(a.elevationGainMeters)} m`
@@ -258,7 +258,7 @@ export default function ActivityDetailPage() {
               }
             />
             <MetricCard
-              label="Calories"
+              label="Kalori"
               value={a.calories != null ? String(Math.round(a.calories)) : "—"}
             />
           </div>
@@ -266,7 +266,7 @@ export default function ActivityDetailPage() {
           {evaluation?.garminTrainingEffect ? (
             <Panel>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold">Garmin Training Effect</h2>
+                <h2 className="text-lg font-bold">Training Effect Garmin</h2>
                 {evaluation.garminTrainingEffect.trainingEffectLabel ? (
                   <Badge tone="accent">
                     {evaluation.garminTrainingEffect.trainingEffectLabel}
@@ -275,7 +275,7 @@ export default function ActivityDetailPage() {
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <MetricCard
-                  label="Aerobic TE"
+                  label="TE aerobik"
                   value={
                     evaluation.garminTrainingEffect.aerobicTrainingEffect !=
                     null
@@ -286,7 +286,7 @@ export default function ActivityDetailPage() {
                   }
                 />
                 <MetricCard
-                  label="Anaerobic TE"
+                  label="TE anaerobik"
                   value={
                     evaluation.garminTrainingEffect.anaerobicTrainingEffect !=
                     null
@@ -298,13 +298,13 @@ export default function ActivityDetailPage() {
                   }
                 />
                 <MetricCard
-                  label="Garmin Training Load"
+                  label="Training Load Garmin"
                   value={
                     evaluation.garminTrainingEffect.garminTrainingLoad != null
                       ? String(
                           evaluation.garminTrainingEffect.garminTrainingLoad
                         )
-                      : "Not in payload"
+                      : "Tidak ada dalam payload"
                   }
                 />
               </div>
@@ -313,7 +313,7 @@ export default function ActivityDetailPage() {
 
           {evaluation?.zones ? (
             <Panel>
-              <h2 className="text-lg font-bold">HR zones (Garmin summary)</h2>
+              <h2 className="text-lg font-bold">Zona HR (ringkasan Garmin)</h2>
               <div className="mt-3 grid gap-2 sm:grid-cols-5">
                 {(["z1", "z2", "z3", "z4", "z5"] as const).map((key) => (
                   <div
@@ -335,10 +335,10 @@ export default function ActivityDetailPage() {
 
           {evaluation?.dynamics ? (
             <Panel>
-              <h2 className="text-lg font-bold">Running dynamics</h2>
+              <h2 className="text-lg font-bold">Dinamika lari</h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <MetricCard
-                  label="Stride"
+                  label="Panjang langkah"
                   value={
                     evaluation.dynamics.avgStrideLengthCm != null
                       ? `${evaluation.dynamics.avgStrideLengthCm.toFixed(0)} cm`
@@ -346,7 +346,7 @@ export default function ActivityDetailPage() {
                   }
                 />
                 <MetricCard
-                  label="Ground contact"
+                  label="Kontak tanah"
                   value={
                     evaluation.dynamics.avgGroundContactTimeMs != null
                       ? `${Math.round(evaluation.dynamics.avgGroundContactTimeMs)} ms`
@@ -354,7 +354,7 @@ export default function ActivityDetailPage() {
                   }
                 />
                 <MetricCard
-                  label="Avg power"
+                  label="Daya rata-rata"
                   value={
                     evaluation.dynamics.avgPowerWatts != null
                       ? `${Math.round(evaluation.dynamics.avgPowerWatts)} W`
@@ -370,7 +370,7 @@ export default function ActivityDetailPage() {
           ) : null}
 
           <Panel>
-            <h2 className="text-lg font-bold">Route</h2>
+            <h2 className="text-lg font-bold">Rute</h2>
             <div className="mt-3">
               <RouteMap
                 points={data?.detail?.routePoints ?? []}
@@ -381,27 +381,27 @@ export default function ActivityDetailPage() {
 
           <Panel>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold">HR / pace samples</h2>
+              <h2 className="text-lg font-bold">Sampel HR / pace</h2>
               <Badge tone={series ? "accent" : "neutral"}>
-                {series ? `${series.count} points` : "none"}
+                {series ? `${series.count} titik` : "tidak ada"}
               </Badge>
             </div>
             {!series ? (
               <div className="mt-3">
                 <EmptyState
-                  title="No chart samples yet"
+                  title="Belum ada sampel grafik"
                   body={
                     evaluation?.sampleStatus.explanation ??
-                    "Connect Garmin and reopen this run to pull /activity/details charts."
+                    "Hubungkan Garmin dan buka kembali aktivitas ini untuk mengambil grafik /activity/details."
                   }
                 />
               </div>
             ) : (
               <>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <MetricCard label="Sample avg HR" value={`${series.hrAvg ?? "—"}`} />
+                  <MetricCard label="HR rata-rata sampel" value={`${series.hrAvg ?? "—"}`} />
                   <MetricCard
-                    label="Sample HR range"
+                    label="Rentang HR sampel"
                     value={
                       series.hrMin != null && series.hrMax != null
                         ? `${series.hrMin}–${series.hrMax}`
@@ -409,11 +409,11 @@ export default function ActivityDetailPage() {
                     }
                   />
                   <MetricCard
-                    label="Best sample pace"
+                    label="Pace sampel terbaik"
                     value={formatPace(series.paceBest ?? undefined, "min/km")}
                   />
                   <MetricCard
-                    label="Median sample pace"
+                    label="Median pace sampel"
                     value={formatPace(series.paceMedian ?? undefined, "min/km")}
                   />
                 </div>
@@ -430,7 +430,7 @@ export default function ActivityDetailPage() {
                         key={i}
                         className="flex-1 rounded-sm bg-[var(--accent)]/80"
                         style={{ height: `${h}%` }}
-                        title={v != null ? `${v} bpm` : "gap"}
+                        title={v != null ? `${v} bpm` : "jeda"}
                       />
                     );
                   })}
@@ -443,10 +443,10 @@ export default function ActivityDetailPage() {
           </Panel>
 
           <Panel>
-            <h2 className="text-lg font-bold">Splits / intervals</h2>
+            <h2 className="text-lg font-bold">Split / interval</h2>
             {!data?.detail?.laps?.length ? (
               <p className="mt-2 text-sm text-[var(--muted)]">
-                No split summaries stored for this activity.
+                Belum ada ringkasan split yang tersimpan untuk aktivitas ini.
               </p>
             ) : (
               <ul className="mt-4 space-y-2">
@@ -458,7 +458,7 @@ export default function ActivityDetailPage() {
                     <span className="font-semibold">
                       {lap.splitType
                         ? lap.splitType.replaceAll("_", " ")
-                        : `Lap ${lap.lapNumber}`}
+                        : `Putaran ${lap.lapNumber}`}
                     </span>
                     <span className="metric-figure text-[var(--muted)]">
                       {formatDistance(lap.distanceMeters, "km")} ·{" "}

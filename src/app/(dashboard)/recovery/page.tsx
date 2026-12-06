@@ -168,7 +168,7 @@ export default function RecoveryPage() {
         setSyncing(false);
       }, 3500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Health sync failed");
+      setError(err instanceof Error ? err.message : "Sinkronisasi kesehatan gagal");
       setSyncing(false);
     }
   }
@@ -182,16 +182,16 @@ export default function RecoveryPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Recovery"
-        title="Listen to the quiet signals"
-        description="Sleep, HRV, resting HR, stress, Body Battery timeline, and daily movement when Garmin supplies them. Informational only."
+        eyebrow="Pemulihan"
+        title="Perhatikan sinyal-sinyal kecil"
+        description="Tidur, HRV, HR istirahat, stres, linimasa Body Battery, dan pergerakan harian saat datanya tersedia dari Garmin. Hanya untuk informasi."
         actions={
           <button
             className="pressable min-h-11 rounded-[var(--radius-control)] bg-[var(--accent)] px-4 text-sm font-semibold text-[#07140F]"
             onClick={syncHealth}
             disabled={syncing}
           >
-            {syncing ? "Syncing…" : "Sync health data"}
+            {syncing ? "Menyinkronkan…" : "Sinkronkan data kesehatan"}
           </button>
         }
       />
@@ -237,7 +237,7 @@ export default function RecoveryPage() {
                 </div>
                 <p className="metric-figure mt-3 text-2xl font-bold">
                   {f.value == null
-                    ? "n/a"
+                    ? "tidak tersedia"
                     : f.metric === "sleep"
                       ? formatDuration(Number(f.value))
                       : String(f.value)}
@@ -250,7 +250,7 @@ export default function RecoveryPage() {
           {timeline ? (
             <Panel hero>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold">Energy & stress timeline</h2>
+                <h2 className="text-lg font-bold">Linimasa energi & stres</h2>
                 <Badge tone="accent">{timeline.status}</Badge>
                 <Badge>{timeline.timezone}</Badge>
               </div>
@@ -278,8 +278,8 @@ export default function RecoveryPage() {
               {!timeline.available ? (
                 <div className="mt-3">
                   <EmptyState
-                    title="Timeline unavailable"
-                    body="Sync health to pull Body Battery series and stress."
+                    title="Linimasa tidak tersedia"
+                    body="Sinkronkan data kesehatan untuk mengambil rangkaian Body Battery dan stres."
                   />
                 </div>
               ) : (
@@ -294,11 +294,11 @@ export default function RecoveryPage() {
                       }
                     />
                     <MetricCard
-                      label="Charged / drained"
+                      label="Terisi / terkuras"
                       value={`${timeline.daily?.bodyBatteryCharged ?? "—"} / ${timeline.daily?.bodyBatteryDrained ?? "—"}`}
                     />
                     <MetricCard
-                      label="Stress (daily)"
+                      label="Stres (harian)"
                       value={
                         timeline.daily?.stressLevel != null
                           ? String(timeline.daily.stressLevel)
@@ -306,14 +306,14 @@ export default function RecoveryPage() {
                       }
                     />
                     <MetricCard
-                      label="BB points"
+                      label="Titik BB"
                       value={String(timeline.coverage?.bodyBatteryPoints ?? 0)}
                     />
                   </div>
                   <div className="mt-4 flex h-24 items-end gap-0.5">
                     {bb.length === 0 ? (
                       <p className="text-sm text-[var(--muted)]">
-                        No intraday Body Battery points for {timeline.date}.
+                        Tidak ada titik Body Battery intrahari untuk {timeline.date}.
                       </p>
                     ) : (
                       bb.map((p, i) => {
@@ -323,7 +323,7 @@ export default function RecoveryPage() {
                               key={`${p.t}-${i}`}
                               className="flex-1 rounded-sm bg-[var(--border)]/40"
                               style={{ height: "12%" }}
-                              title={`gap @ ${new Date(p.t).toLocaleTimeString()}`}
+                              title={`jeda @ ${new Date(p.t).toLocaleTimeString("id-ID")}`}
                             />
                           );
                         }
@@ -333,7 +333,7 @@ export default function RecoveryPage() {
                             key={`${p.t}-${i}`}
                             className="flex-1 rounded-sm bg-[var(--accent)]/85"
                             style={{ height: `${h}%` }}
-                            title={`${p.v} @ ${new Date(p.t).toLocaleTimeString()}`}
+                            title={`${p.v} @ ${new Date(p.t).toLocaleTimeString("id-ID")}`}
                           />
                         );
                       })
@@ -343,8 +343,8 @@ export default function RecoveryPage() {
                     <ul className="mt-4 space-y-1 text-xs text-[var(--muted)]">
                       {timeline.tracks.activities.map((a) => (
                         <li key={a.id}>
-                          {new Date(a.start).toLocaleTimeString()} · {a.type} ·{" "}
-                          {a.name ?? "Activity"}
+                          {new Date(a.start).toLocaleTimeString("id-ID")} · {a.type} ·{" "}
+                          {a.name ?? "Aktivitas"}
                           {a.durationSeconds != null
                             ? ` · ${formatDuration(a.durationSeconds)}`
                             : ""}
@@ -354,8 +354,8 @@ export default function RecoveryPage() {
                   ) : null}
                   {timeline.tracks?.sleep ? (
                     <p className="mt-2 text-xs text-[var(--muted)]">
-                      Sleep {new Date(timeline.tracks.sleep.start).toLocaleString()} →{" "}
-                      {new Date(timeline.tracks.sleep.end).toLocaleString()}
+                      Tidur {new Date(timeline.tracks.sleep.start).toLocaleString("id-ID")} →{" "}
+                      {new Date(timeline.tracks.sleep.end).toLocaleString("id-ID")}
                     </p>
                   ) : null}
                 </>
@@ -366,7 +366,7 @@ export default function RecoveryPage() {
           {movement ? (
             <Panel>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold">Daily movement</h2>
+                <h2 className="text-lg font-bold">Pergerakan harian</h2>
                 <Badge tone="accent">{movement.status}</Badge>
               </div>
               <p className="mt-2 text-sm text-[var(--muted)]">
@@ -374,7 +374,7 @@ export default function RecoveryPage() {
               </p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard
-                  label="Avg steps"
+                  label="Langkah rata-rata"
                   value={
                     movement.summary.averageSteps != null
                       ? String(movement.summary.averageSteps)
@@ -382,15 +382,15 @@ export default function RecoveryPage() {
                   }
                 />
                 <MetricCard
-                  label="Goal hit days"
+                  label="Hari mencapai target"
                   value={String(movement.summary.goalHitDays)}
                 />
                 <MetricCard
-                  label="Floors"
+                  label="Lantai"
                   value={String(movement.summary.totalFloors)}
                 />
                 <MetricCard
-                  label="Intensity min"
+                  label="Menit intensitas"
                   value={String(movement.summary.totalIntensityMinutes)}
                 />
               </div>
@@ -402,12 +402,12 @@ export default function RecoveryPage() {
                   >
                     <span>{d.date}</span>
                     <span className="metric-figure font-semibold">
-                      {d.steps ?? "—"} steps
+                      {d.steps ?? "—"} langkah
                       {d.stepsGoal != null ? ` / ${d.stepsGoal}` : ""}
                       {d.floorsAscended != null
-                        ? ` · ${d.floorsAscended} fl`
+                        ? ` · ${d.floorsAscended} lantai`
                         : ""}
-                      {d.goalMet === true ? " · goal" : ""}
+                      {d.goalMet === true ? " · target tercapai" : ""}
                     </span>
                   </li>
                 ))}
@@ -416,12 +416,12 @@ export default function RecoveryPage() {
           ) : null}
 
           <Panel>
-            <h2 className="text-lg font-bold">Recent days</h2>
+            <h2 className="text-lg font-bold">Hari-hari terakhir</h2>
             {!data.recent.length ? (
               <div className="mt-3">
                 <EmptyState
-                  title="No health days stored"
-                  body="Run Sync health data after Garmin connection is active."
+                  title="Belum ada data kesehatan harian"
+                  body="Jalankan Sinkronkan data kesehatan setelah koneksi Garmin aktif."
                 />
               </div>
             ) : (
@@ -433,12 +433,12 @@ export default function RecoveryPage() {
                   >
                     <span className="font-semibold">{d.date}</span>
                     <span className="metric-figure text-[var(--muted)]">
-                      RHR {d.restingHeartRateBpm ?? "n/a"} · HRV{" "}
-                      {d.hrvMs ?? "n/a"} · BB {d.bodyBattery ?? "n/a"} · Stress{" "}
-                      {d.stressLevel ?? "n/a"} · Sleep{" "}
+                      RHR {d.restingHeartRateBpm ?? "tidak tersedia"} · HRV{" "}
+                      {d.hrvMs ?? "tidak tersedia"} · BB {d.bodyBattery ?? "tidak tersedia"} · Stres{" "}
+                      {d.stressLevel ?? "tidak tersedia"} · Tidur{" "}
                       {d.sleepDurationSeconds != null
                         ? formatDuration(d.sleepDurationSeconds)
-                        : "n/a"}
+                        : "tidak tersedia"}
                     </span>
                   </li>
                 ))}

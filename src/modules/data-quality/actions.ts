@@ -12,30 +12,30 @@ export function actionForReadiness(input: {
   if (input.status === "ready") return null;
 
   if (input.status === "stale") {
-    return "Sync activities and health again so STRIDE uses fresh Garmin data.";
+    return "Sinkronkan ulang aktivitas dan kesehatan agar STRIDE memakai data Garmin yang segar.";
   }
 
   if (input.status === "unavailable" || input.status === "not_synced") {
     if (input.featureId.startsWith("daily") || input.featureId === "recovery" || input.featureId === "energy_timeline" || input.featureId === "daily_movement") {
-      return "Run health sync from Settings, then reopen Data Quality.";
+      return "Jalankan sync kesehatan dari Pengaturan, lalu buka lagi Kualitas Data.";
     }
-    return "Run activity sync from Settings (and enrich/FIT parse if samples are missing).";
+    return "Jalankan sync aktivitas dari Pengaturan (dan enrich/parse FIT jika sampel masih kurang).";
   }
 
   if (input.missingMetrics.some((m) => m.includes("hr_samples"))) {
-    return "Enrich recent runs or parse stored FIT files so HR/pace samples exist.";
+    return "Enrich lari terbaru atau parse file FIT tersimpan agar sampel HR/pace tersedia.";
   }
   if (input.missingMetrics.some((m) => m.includes("hr_zone"))) {
-    return "Sync runs that include Garmin hrTimeInZone_* summaries.";
+    return "Sinkronkan lari yang punya ringkasan Garmin hrTimeInZone_*.";
   }
   if (input.missingMetrics.some((m) => m.startsWith("daily."))) {
-    return "Sync health data; some wellness fields may stay empty on this Garmin Personal API path.";
+    return "Sinkronkan data kesehatan; beberapa field wellness bisa tetap kosong di jalur Garmin Personal API ini.";
   }
   if (input.status === "partial" || input.status === "limited" || input.status === "insufficient") {
-    return "Keep syncing; coverage is thin until more valid days/runs land in STRIDE.";
+    return "Terus sync; cakupan masih tipis sampai lebih banyak hari/lari valid masuk ke STRIDE.";
   }
   if (input.status === "invalid") {
-    return "Check the latest sync error on this page, then retry sync.";
+    return "Periksa error sync terbaru di halaman ini, lalu coba sync lagi.";
   }
-  return "Review missing metrics below, then sync the matching Garmin data.";
+  return "Tinjau metrik yang hilang di bawah, lalu sync data Garmin yang sesuai.";
 }

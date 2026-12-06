@@ -74,7 +74,7 @@ export default function CompareRunsPage() {
         if (list.items[0]) setA(list.items[0]._id);
         if (list.items[1]) setB(list.items[1]._id);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load runs");
+        setError(err instanceof Error ? err.message : "Gagal memuat aktivitas lari");
       } finally {
         setLoading(false);
       }
@@ -83,7 +83,7 @@ export default function CompareRunsPage() {
 
   async function compare() {
     if (!a || !b || a === b) {
-      setError("Pick two different runs.");
+      setError("Pilih dua aktivitas lari yang berbeda.");
       return;
     }
     setBusy(true);
@@ -95,7 +95,7 @@ export default function CompareRunsPage() {
         )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Compare failed");
+      setError(err instanceof Error ? err.message : "Gagal membandingkan");
     } finally {
       setBusy(false);
     }
@@ -104,9 +104,9 @@ export default function CompareRunsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Activities"
-        title="Compare runs"
-        description="Side-by-side distance, pace, HR, and decoupling when samples exist."
+        eyebrow="Aktivitas"
+        title="Bandingkan aktivitas lari"
+        description="Bandingkan jarak, pace, HR, dan decoupling secara berdampingan jika sampel tersedia."
       />
       {loading ? <LoadingState /> : null}
       {error ? <ErrorState message={error} /> : null}
@@ -116,13 +116,13 @@ export default function CompareRunsPage() {
           <Panel>
             {items.length < 2 ? (
               <EmptyState
-                title="Need at least two runs"
-                body="Sync more activities before comparing."
+                title="Diperlukan minimal dua aktivitas lari"
+                body="Sinkronkan lebih banyak aktivitas sebelum membandingkan."
               />
             ) : (
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                 <label className="text-sm">
-                  <span className="section-label">Run A</span>
+                  <span className="section-label">Lari A</span>
                   <select
                     className="mt-2 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 py-3"
                     value={a}
@@ -130,15 +130,15 @@ export default function CompareRunsPage() {
                   >
                     {items.map((item) => (
                       <option key={item._id} value={item._id}>
-                        {new Date(item.startedAt).toLocaleDateString()} ·{" "}
-                        {item.activityName ?? "Run"} ·{" "}
+                        {new Date(item.startedAt).toLocaleDateString("id-ID")} ·{" "}
+                        {item.activityName ?? "Lari"} ·{" "}
                         {formatDistance(item.distanceMeters, "km")}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="text-sm">
-                  <span className="section-label">Run B</span>
+                  <span className="section-label">Lari B</span>
                   <select
                     className="mt-2 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3 py-3"
                     value={b}
@@ -146,8 +146,8 @@ export default function CompareRunsPage() {
                   >
                     {items.map((item) => (
                       <option key={item._id} value={item._id}>
-                        {new Date(item.startedAt).toLocaleDateString()} ·{" "}
-                        {item.activityName ?? "Run"} ·{" "}
+                        {new Date(item.startedAt).toLocaleDateString("id-ID")} ·{" "}
+                        {item.activityName ?? "Lari"} ·{" "}
                         {formatDistance(item.distanceMeters, "km")}
                       </option>
                     ))}
@@ -155,7 +155,7 @@ export default function CompareRunsPage() {
                 </label>
                 <div className="flex items-end">
                   <Button onClick={compare} disabled={busy} className="w-full">
-                    {busy ? "Comparing…" : "Compare"}
+                    {busy ? "Membandingkan…" : "Bandingkan"}
                   </Button>
                 </div>
               </div>
@@ -165,14 +165,14 @@ export default function CompareRunsPage() {
           {result ? (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                <SideCard label="Run A" side={result.left} />
-                <SideCard label="Run B" side={result.right} />
+                <SideCard label="Lari A" side={result.left} />
+                <SideCard label="Lari B" side={result.right} />
               </div>
               <Panel>
-                <h2 className="text-lg font-bold">Delta (B − A)</h2>
+                <h2 className="text-lg font-bold">Selisih (B − A)</h2>
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   <MetricCard
-                    label="Distance"
+                    label="Jarak"
                     value={
                       result.delta.distanceMeters != null
                         ? `${result.delta.distanceMeters > 0 ? "+" : ""}${(
@@ -190,7 +190,7 @@ export default function CompareRunsPage() {
                     }
                   />
                   <MetricCard
-                    label="Avg HR"
+                    label="HR rata-rata"
                     value={
                       result.delta.averageHeartRateBpm != null
                         ? `${result.delta.averageHeartRateBpm > 0 ? "+" : ""}${result.delta.averageHeartRateBpm.toFixed(0)} bpm`
@@ -213,22 +213,22 @@ function SideCard({ label, side }: { label: string; side: Side }) {
     <Panel>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-bold">{label}</h2>
-        <Badge>{side.sampleCount} samples</Badge>
+        <Badge>{side.sampleCount} sampel</Badge>
       </div>
       <Link
         href={`/activities/${side.activity.id}`}
         className="mt-2 block text-sm font-semibold text-[var(--accent)]"
       >
-        {side.activity.activityName ?? "Run"} ·{" "}
-        {new Date(side.activity.startedAt).toLocaleString()}
+        {side.activity.activityName ?? "Lari"} ·{" "}
+        {new Date(side.activity.startedAt).toLocaleString("id-ID")}
       </Link>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <MetricCard
-          label="Distance"
+          label="Jarak"
           value={formatDistance(side.activity.distanceMeters ?? undefined, "km")}
         />
         <MetricCard
-          label="Duration"
+          label="Durasi"
           value={formatDuration(side.activity.durationSeconds ?? undefined)}
         />
         <MetricCard
@@ -239,7 +239,7 @@ function SideCard({ label, side }: { label: string; side: Side }) {
           )}
         />
         <MetricCard
-          label="Avg HR"
+          label="HR rata-rata"
           value={
             side.activity.averageHeartRateBpm != null
               ? `${Math.round(side.activity.averageHeartRateBpm)}`
@@ -251,7 +251,7 @@ function SideCard({ label, side }: { label: string; side: Side }) {
         Decoupling:{" "}
         {side.decoupling.eligible && side.decoupling.decouplingPercent != null
           ? `${side.decoupling.decouplingPercent}%`
-          : "n/a"}
+          : "tidak tersedia"}
       </p>
     </Panel>
   );

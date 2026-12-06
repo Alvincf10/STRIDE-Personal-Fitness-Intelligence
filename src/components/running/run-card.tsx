@@ -29,17 +29,17 @@ export function RunCard({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-base font-bold text-[var(--text)]">
-              {name || "Run"}
+              {name || "Lari"}
             </p>
             <p className="mt-1 text-xs text-[var(--muted)]">
-              {new Date(startedAt).toLocaleString()}
+              {new Date(startedAt).toLocaleString("id-ID")}
             </p>
           </div>
           <IntensityBadge averageHeartRateBpm={averageHeartRateBpm} />
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
-            <p className="section-label">Distance</p>
+            <p className="section-label">Jarak</p>
             <p className="metric-figure mt-1 text-lg font-bold">
               {formatDistance(distanceMeters, "km")}
             </p>
@@ -51,22 +51,22 @@ export function RunCard({
             </p>
           </div>
           <div>
-            <p className="section-label">Time</p>
+            <p className="section-label">Waktu</p>
             <p className="metric-figure mt-1 text-lg font-bold">
               {formatDuration(durationSeconds)}
             </p>
           </div>
           <div>
-            <p className="section-label">Avg HR</p>
+            <p className="section-label">HR rata-rata</p>
             <p className="metric-figure mt-1 text-lg font-bold">
               {averageHeartRateBpm != null
                 ? `${Math.round(averageHeartRateBpm)} bpm`
-                : "Unavailable"}
+                : "Tidak tersedia"}
             </p>
           </div>
         </div>
         <div className="mt-4">
-          <Badge tone="accent">Open run</Badge>
+          <Badge tone="accent">Buka aktivitas</Badge>
         </div>
       </Panel>
     </Link>

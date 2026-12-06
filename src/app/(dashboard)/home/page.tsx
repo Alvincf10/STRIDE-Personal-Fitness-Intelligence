@@ -96,9 +96,10 @@ type HrTrends = {
 
 function greetingFor(now: Date) {
   const hour = now.getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 11) return "Selamat pagi";
+  if (hour < 15) return "Selamat siang";
+  if (hour < 18) return "Selamat sore";
+  return "Selamat malam";
 }
 
 const HOME_OVERVIEW = "/api/v1/analytics/overview";
@@ -108,7 +109,7 @@ const HOME_DECISION = "/api/v1/training-decision/today";
 
 export default function OverviewPage() {
   const [username, setUsername] = useState(
-    () => peekApiCache<{ username: string }>("/api/auth/me")?.username ?? "runner"
+    () => peekApiCache<{ username: string }>("/api/auth/me")?.username ?? "pelari"
   );
   const [data, setData] = useState<Overview | null>(
     () => peekApiCache<Overview>(HOME_OVERVIEW) ?? null
@@ -265,7 +266,7 @@ export default function OverviewPage() {
             setDecisionError(
               err instanceof Error
                 ? err.message
-                : "Failed to load today’s training decision."
+                : "Gagal memuat keputusan latihan hari ini."
             );
           }
         })(),
@@ -314,18 +315,18 @@ export default function OverviewPage() {
     const items = [];
     if (longest) {
       items.push({
-        label: "Longest recent run",
+        label: "Lari terjauh terbaru",
         value: formatDistance(longest.distanceMeters, "km"),
       });
     }
     if (fastest) {
       items.push({
-        label: "Fastest recent pace",
+        label: "Pace tercepat terbaru",
         value: formatPace(fastest.averagePaceSecPerKm, "min/km"),
       });
     }
     items.push({
-      label: "Runs in view",
+      label: "Lari yang ditampilkan",
       value: String(data.activityCount),
     });
     return items;
@@ -357,7 +358,7 @@ export default function OverviewPage() {
       <div className="hidden md:block">
       <div className="mb-6">
         <p className="section-label">
-          {now.toLocaleDateString(undefined, {
+          {now.toLocaleDateString("id-ID", {
             weekday: "long",
             month: "long",
             day: "numeric",
@@ -367,7 +368,8 @@ export default function OverviewPage() {
           {greetingFor(now)}, {username}
         </h1>
         <p className="mt-2 max-w-xl text-sm text-[var(--muted)] sm:text-base">
-          Your running snapshot from Garmin. Missing numbers stay unavailable.
+          Ringkasan lari Anda dari Garmin. Data yang belum tersedia tidak akan
+          ditampilkan.
         </p>
         {dq ? (
           <Link
@@ -383,12 +385,12 @@ export default function OverviewPage() {
                     : "accent"
                 }
               >
-                Data quality
+                Kualitas data
               </Badge>
               <span className="text-[var(--muted)]">
-                Activities {dq.summary.activitySyncStatus} · Health{" "}
-                {dq.summary.healthSyncStatus} · daily days{" "}
-                {dq.summary.dailyMetricDays} · HR samples{" "}
+                Aktivitas {dq.summary.activitySyncStatus} · Kesehatan{" "}
+                {dq.summary.healthSyncStatus} · hari dengan data harian{" "}
+                {dq.summary.dailyMetricDays} · sampel HR{" "}
                 {dq.summary.hrSampleActivities}
               </span>
             </div>
@@ -403,13 +405,12 @@ export default function OverviewPage() {
                   );
                   return blocked?.nextAction ? (
                     <p className="mt-2 text-[var(--text)]">
-                      Next: {blocked.nextAction}
+                      Berikutnya: {blocked.nextAction}
                     </p>
                   ) : (
                     <p className="mt-2 text-[var(--muted)]">
-                      {dq.summary.featuresBlocked} feature
-                      {dq.summary.featuresBlocked === 1 ? "" : "s"} blocked —
-                      open Data Quality.
+                      {dq.summary.featuresBlocked} fitur terblokir — buka
+                      Kualitas Data.
                     </p>
                   );
                 })()
@@ -417,13 +418,14 @@ export default function OverviewPage() {
           </Link>
         ) : sync?.lastSuccessfulSyncAt ? (
           <p className="mt-3 text-xs text-[var(--muted)]">
-            Last sync {new Date(sync.lastSuccessfulSyncAt).toLocaleString()}
+            Sinkronisasi terakhir{" "}
+            {new Date(sync.lastSuccessfulSyncAt).toLocaleString("id-ID")}
           </p>
         ) : null}
       </div>
 
       {loading && !data ? (
-        <LoadingState label="Loading your home…" />
+        <LoadingState label="Memuat beranda Anda…" />
       ) : null}
       {error && !data ? <ErrorState message={error} /> : null}
 
@@ -432,36 +434,36 @@ export default function OverviewPage() {
           <Panel hero>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="section-label">Today</p>
+                <p className="section-label">Hari ini</p>
                 {decisionMissing ? (
                   <>
                     <p className="mt-2 text-2xl font-extrabold sm:text-3xl">
-                      Today’s decision unavailable
+                      Keputusan hari ini tidak tersedia
                     </p>
                     <p className="mt-2 text-sm text-[var(--muted)]">
                       {decisionError}
                     </p>
                     <p className="mt-2 text-sm text-[var(--muted)]">
-                      Home will not show a substitute recommendation. Open Coach
-                      or Data Quality to recover.
+                      Beranda tidak akan menampilkan rekomendasi pengganti. Buka
+                      Coach atau Kualitas Data untuk memperbaikinya.
                     </p>
                   </>
                 ) : (
                   <>
                     <p className="mt-2 text-2xl font-extrabold sm:text-3xl">
                       {decision?.status === "INSUFFICIENT_DATA"
-                        ? "No recommendation yet"
+                        ? "Belum ada rekomendasi"
                         : decision?.title ??
                           decision?.summary ??
-                          "Loading today’s decision…"}
+                          "Memuat keputusan hari ini…"}
                     </p>
                     <p className="mt-2 text-sm text-[var(--muted)]">
                       {decision?.status === "INSUFFICIENT_DATA"
                         ? decision.description ??
-                          "Data quality is insufficient for a responsible session call. Open Data Quality to fix blockers."
+                          "Kualitas data belum cukup untuk menentukan sesi secara bertanggung jawab. Buka Kualitas Data untuk mengatasi kendala."
                         : decision?.description ??
                           decision?.summary ??
-                          "Waiting on Training Decision."}
+                          "Menunggu Keputusan Latihan."}
                     </p>
                     {decision ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -476,13 +478,13 @@ export default function OverviewPage() {
                         >
                           {decision.recommendation} · {decision.status}
                         </Badge>
-                        <Badge>decision v{decision.ruleVersion}</Badge>
+                        <Badge>keputusan v{decision.ruleVersion}</Badge>
                         {decision.status === "INSUFFICIENT_DATA" ? (
                           <Link
                             href="/data-quality"
                             className="text-xs text-[var(--accent)] underline-offset-2 hover:underline"
                           >
-                            Fix data quality
+                            Perbaiki kualitas data
                           </Link>
                         ) : decision.reasons[0] ? (
                           <span className="text-xs text-[var(--muted)]">
@@ -506,16 +508,16 @@ export default function OverviewPage() {
               </div>
               <div className="flex flex-col items-end gap-2">
                 <Badge tone="accent">
-                  Synced{" "}
+                  Tersinkron{" "}
                   {sync?.lastSuccessfulSyncAt
-                    ? new Date(sync.lastSuccessfulSyncAt).toLocaleString()
-                    : "never"}
+                    ? new Date(sync.lastSuccessfulSyncAt).toLocaleString("id-ID")
+                    : "belum pernah"}
                 </Badge>
                 <Link
                   href="/coach"
                   className="text-sm font-semibold text-[var(--accent)]"
                 >
-                  Open Coach
+                  Buka Coach
                 </Link>
               </div>
             </div>
@@ -527,41 +529,41 @@ export default function OverviewPage() {
               <p className="metric-figure mt-3 text-4xl font-extrabold text-[var(--accent)]">
                 {latestBodyBattery?.bodyBattery != null
                   ? latestBodyBattery.bodyBattery
-                  : "n/a"}
+                  : "tidak tersedia"}
               </p>
               <p className="mt-2 text-sm text-[var(--muted)]">
                 {latestBodyBattery?.bodyBattery != null
                   ? `Garmin · ${latestBodyBattery.date}`
-                  : "Unavailable until health sync lands Body Battery."}
+                  : "Belum tersedia hingga sinkronisasi kesehatan memuat Body Battery."}
               </p>
             </Panel>
 
             <Panel>
-              <p className="section-label">STRIDE form</p>
+              <p className="section-label">Form STRIDE</p>
               <p className="metric-figure mt-3 text-4xl font-extrabold">
                 {load?.available
                   ? load.impulseResponse.formScore.toFixed(1)
-                  : "n/a"}
+                  : "tidak tersedia"}
               </p>
               <p className="mt-2 text-sm text-[var(--muted)]">
                 {load?.available
-                  ? `CTL ${load.impulseResponse.chronicLoad.toFixed(0)} · ATL ${load.impulseResponse.acuteLoad.toFixed(0)} · 7d load ${load.volume.last7Days.strideEstimatedLoad}`
-                  : "Needs zone-tagged runs for Edwards load."}
+                  ? `CTL ${load.impulseResponse.chronicLoad.toFixed(0)} · ATL ${load.impulseResponse.acuteLoad.toFixed(0)} · beban 7 hari ${load.volume.last7Days.strideEstimatedLoad}`
+                  : "Memerlukan data lari dengan zona untuk menghitung beban Edwards."}
               </p>
             </Panel>
 
             <Panel>
-              <p className="section-label">Resting heart rate</p>
+              <p className="section-label">Detak jantung istirahat</p>
               <p className="metric-figure mt-3 text-4xl font-extrabold">
                 {latestRhr?.restingHeartRateBpm != null
                   ? `${Math.round(latestRhr.restingHeartRateBpm)}`
-                  : "n/a"}
+                  : "tidak tersedia"}
               </p>
               <p className="mt-2 text-sm text-[var(--muted)]">
                 {latestRhr?.restingHeartRateBpm != null
                   ? `bpm · ${latestRhr.date}`
                   : recovery?.label ??
-                    "Unavailable until health sync provides resting HR."}
+                    "Belum tersedia hingga sinkronisasi kesehatan menyediakan HR istirahat."}
               </p>
             </Panel>
           </div>
@@ -572,34 +574,36 @@ export default function OverviewPage() {
             <Panel hero className="lg:col-span-1">
               <p className="section-label">VO2 Max</p>
               <p className="metric-figure mt-3 text-5xl font-extrabold text-[var(--accent)]">
-                {latestVo2?.vo2Max != null ? latestVo2.vo2Max : "n/a"}
+                {latestVo2?.vo2Max != null
+                  ? latestVo2.vo2Max
+                  : "tidak tersedia"}
               </p>
               <p className="mt-3 text-sm text-[var(--muted)]">
                 {latestVo2
-                  ? `Latest Garmin value · ${latestVo2.date}`
-                  : "Unavailable until Garmin supplies VO2 Max for your account."}
+                  ? `Nilai Garmin terbaru · ${latestVo2.date}`
+                  : "Belum tersedia hingga Garmin menyediakan VO2 Max untuk akun Anda."}
               </p>
             </Panel>
             <Panel className="lg:col-span-2">
-              <p className="section-label">Shortcuts</p>
+              <p className="section-label">Pintasan</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   href="/activities/compare"
                   className="pressable inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-[var(--border)] px-4 text-sm font-semibold"
                 >
-                  Compare runs
+                  Bandingkan lari
                 </Link>
                 <Link
                   href="/journey/report"
                   className="pressable inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-[var(--border)] px-4 text-sm font-semibold"
                 >
-                  Weekly report
+                  Laporan mingguan
                 </Link>
                 <Link
                   href="/goals-races"
                   className="pressable inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-[var(--border)] px-4 text-sm font-semibold"
                 >
-                  Race predictor
+                  Prediksi lomba
                 </Link>
               </div>
             </Panel>
@@ -608,31 +612,31 @@ export default function OverviewPage() {
           <div className="grid gap-4 lg:grid-cols-5">
             <Panel className="lg:col-span-3">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-bold">Weekly running</h2>
-                <Badge tone="accent">28d</Badge>
+                <h2 className="text-lg font-bold">Lari mingguan</h2>
+                <Badge tone="accent">28 hari</Badge>
               </div>
               <DistanceTrendChart data={data.weeklyDistanceTrend} />
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
-                  <p className="section-label">Distance</p>
+                  <p className="section-label">Jarak</p>
                   <p className="metric-figure mt-1 font-bold">
                     {formatDistance(data.totalDistanceMeters, "km")}
                   </p>
                 </div>
                 <div>
-                  <p className="section-label">Time</p>
+                  <p className="section-label">Waktu</p>
                   <p className="metric-figure mt-1 font-bold">
                     {formatDuration(data.totalDurationSeconds)}
                   </p>
                 </div>
                 <div>
-                  <p className="section-label">Runs</p>
+                  <p className="section-label">Lari</p>
                   <p className="metric-figure mt-1 font-bold">
                     {data.activityCount}
                   </p>
                 </div>
                 <div>
-                  <p className="section-label">Avg pace</p>
+                  <p className="section-label">Pace rata-rata</p>
                   <p className="metric-figure mt-1 font-bold">
                     {formatPace(data.averagePaceSecPerKm, "min/km")}
                   </p>
@@ -641,10 +645,10 @@ export default function OverviewPage() {
             </Panel>
 
             <Panel className="lg:col-span-2">
-              <h2 className="text-lg font-bold">Personal milestones</h2>
+              <h2 className="text-lg font-bold">Pencapaian pribadi</h2>
               {milestones.length === 0 ? (
                 <p className="mt-3 text-sm text-[var(--muted)]">
-                  Milestones appear after you sync runs.
+                  Pencapaian akan muncul setelah data lari tersinkron.
                 </p>
               ) : (
                 <ul className="mt-4 space-y-3">
@@ -666,18 +670,18 @@ export default function OverviewPage() {
 
           <div>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Recent runs</h2>
+              <h2 className="text-lg font-bold">Lari terbaru</h2>
               <Link
                 href="/activities"
                 className="text-sm font-semibold text-[var(--accent)]"
               >
-                My Activities
+                Aktivitas Saya
               </Link>
             </div>
             {data.recentActivities.length === 0 ? (
               <EmptyState
-                title="No runs yet"
-                body="Connect Garmin in Profile & Settings and sync. Your activities will show up here."
+                title="Belum ada data lari"
+                body="Hubungkan Garmin di Profil & Pengaturan, lalu sinkronkan. Aktivitas Anda akan muncul di sini."
               />
             ) : (
               <div className="grid gap-3 md:grid-cols-2">

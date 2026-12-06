@@ -133,7 +133,7 @@ function formatValue(evidence: EvidenceSnapshot) {
   if (evidence.value == null) return "—";
   const value =
     typeof evidence.value === "number"
-      ? evidence.value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+      ? evidence.value.toLocaleString("id-ID", { maximumFractionDigits: 2 })
       : evidence.value;
   return `${value}${evidence.unit ? ` ${evidence.unit}` : ""}`;
 }
@@ -142,6 +142,22 @@ function sufficiencyTone(value: string) {
   if (value === "sufficient") return "accent" as const;
   if (value === "limited") return "warning" as const;
   return "neutral" as const;
+}
+
+const UI_LABELS: Record<string, string> = {
+  sufficient: "cukup",
+  limited: "terbatas",
+  insufficient: "belum cukup",
+  approved: "disetujui",
+  rejected: "ditolak",
+  expired: "kedaluwarsa",
+  draft: "draf",
+  pending_approval: "menunggu persetujuan",
+  proposed: "diusulkan",
+};
+
+function uiLabel(value: string) {
+  return UI_LABELS[value] ?? value.replaceAll("_", " ");
 }
 
 export default function AICoachPage() {
@@ -189,7 +205,7 @@ export default function AICoachPage() {
         if (active[0]) setGoalId(active[0]._id);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load AI Coach");
+          setError(err instanceof Error ? err.message : "Gagal memuat AI Coach");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -213,7 +229,7 @@ export default function AICoachPage() {
       }>(`/api/v1/ai/conversations/${id}`);
       setMessages(result.messages);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load conversation");
+      setError(err instanceof Error ? err.message : "Gagal memuat percakapan");
     } finally {
       setHistoryLoading(false);
     }
@@ -231,13 +247,13 @@ export default function AICoachPage() {
   }
 
   async function deleteConversation(id: string) {
-    if (!window.confirm("Delete this conversation?")) return;
+    if (!window.confirm("Hapus percakapan ini?")) return;
     try {
       await apiSend(`/api/v1/ai/conversations/${id}`, "DELETE");
       setConversations((prev) => prev.filter((conversation) => conversation.id !== id));
       if (activeId === id) startNewChat();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete conversation");
+      setError(err instanceof Error ? err.message : "Tidak dapat menghapus percakapan");
     }
   }
 
@@ -260,13 +276,13 @@ export default function AICoachPage() {
       if (response.notice) setNotice(response.notice);
       else if (!response.aiAvailable) {
         setNotice(
-          "AI is not configured or unavailable. Showing deterministic STRIDE summaries."
+          "AI belum dikonfigurasi atau tidak tersedia. Ringkasan deterministik STRIDE ditampilkan."
         );
       }
       setInput("");
       await loadConversations();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send message");
+      setError(err instanceof Error ? err.message : "Tidak dapat mengirim pesan");
     } finally {
       setSending(false);
     }
@@ -288,12 +304,12 @@ export default function AICoachPage() {
       setProposals((prev) => [proposal, ...prev]);
       setProposalNotice(
         proposal.changes.length
-          ? `Proposal ready with ${proposal.changes.length} change(s). Review and approve before it is applied.`
-          : "The plan already matches current condition. No change proposed."
+          ? `Usulan siap dengan ${proposal.changes.length} perubahan. Tinjau dan setujui sebelum diterapkan.`
+          : "Rencana sudah sesuai dengan kondisi saat ini. Tidak ada perubahan yang diusulkan."
       );
     } catch (err) {
       setProposalNotice(
-        err instanceof Error ? err.message : "Could not create proposal"
+        err instanceof Error ? err.message : "Tidak dapat membuat usulan"
       );
     } finally {
       setProposalBusy(false);
@@ -311,7 +327,7 @@ export default function AICoachPage() {
       );
     } catch (err) {
       setProposalNotice(
-        err instanceof Error ? err.message : "Could not update proposal"
+        err instanceof Error ? err.message : "Tidak dapat memperbarui usulan"
       );
     }
   }
@@ -322,11 +338,11 @@ export default function AICoachPage() {
     <div>
       <PageHeader
         eyebrow="AI Coach"
-        title="Ask your running data"
-        description="Conversational analysis grounded in your STRIDE evidence. AI interprets; STRIDE still computes the numbers."
+        title="Tanyakan data lari Anda"
+        description="Analisis percakapan berdasarkan data STRIDE Anda. AI menafsirkan; STRIDE tetap menghitung angkanya."
         actions={
           <Button variant="ghost" onClick={startNewChat}>
-            New chat
+            Percakapan baru
           </Button>
         }
       />
@@ -336,12 +352,12 @@ export default function AICoachPage() {
       <div className="grid gap-4 md:grid-cols-[240px_1fr]">
         <Panel className="h-fit">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold">Conversations</h2>
+            <h2 className="text-sm font-bold">Percakapan</h2>
             <Badge>{conversations.length}</Badge>
           </div>
           {conversations.length === 0 ? (
             <p className="mt-3 text-xs text-[var(--muted)]">
-              No conversations yet. Ask a suggested question to start.
+              Belum ada percakapan. Mulai dengan pertanyaan yang disarankan.
             </p>
           ) : (
             <ul className="mt-3 space-y-1">
@@ -358,12 +374,12 @@ export default function AICoachPage() {
                   >
                     <span className="line-clamp-2">{conversation.title}</span>
                     <span className="mt-1 block text-[0.65rem] opacity-70">
-                      {conversation.messageCount} messages
+                      {conversation.messageCount} pesan
                     </span>
                   </button>
                   <button
                     type="button"
-                    aria-label={`Delete ${conversation.title}`}
+                    aria-label={`Hapus ${conversation.title}`}
                     className="pressable mt-1 rounded px-1.5 py-1 text-[0.65rem] text-[var(--muted)] hover:text-[var(--danger)]"
                     onClick={() => void deleteConversation(conversation.id)}
                   >
@@ -378,18 +394,18 @@ export default function AICoachPage() {
         <div className="space-y-4">
           <Panel hero className="min-h-[320px]">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold">Coach chat</h2>
+              <h2 className="text-lg font-bold">Percakapan dengan Coach</h2>
               {context ? (
                 <>
                   <Badge tone={sufficiencyTone(context.dataSufficiency)}>
-                    data: {context.dataSufficiency}
+                    data: {uiLabel(context.dataSufficiency)}
                   </Badge>
-                  <Badge>intent: {context.intent.replaceAll("_", " ")}</Badge>
-                  <Badge>{context.evidenceCount} evidence</Badge>
-                  <Badge>ctx v{context.contextVersion}</Badge>
+                  <Badge>tujuan: {uiLabel(context.intent)}</Badge>
+                  <Badge>{context.evidenceCount} data pendukung</Badge>
+                  <Badge>konteks v{context.contextVersion}</Badge>
                 </>
               ) : (
-                <Badge>Context loads with each question</Badge>
+                <Badge>Konteks dimuat untuk setiap pertanyaan</Badge>
               )}
             </div>
 
@@ -402,10 +418,10 @@ export default function AICoachPage() {
             {coachRecommendation ? (
               <div className="mt-3 rounded-[0.9rem] border border-[var(--accent)]/35 bg-[var(--accent)]/8 px-3 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="accent">Deterministic Coach</Badge>
+                  <Badge tone="accent">Coach Deterministik</Badge>
                   <Badge>{coachRecommendation.workoutType}</Badge>
                   {coachRecommendation.safety ? (
-                    <Badge tone="warning">safety</Badge>
+                    <Badge tone="warning">keamanan</Badge>
                   ) : null}
                   <span className="text-[0.65rem] text-[var(--muted)]">
                     {coachRecommendation.ruleId}
@@ -426,7 +442,7 @@ export default function AICoachPage() {
                 role="status"
               >
                 <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--warning)]">
-                  Coach conflict
+                  Konflik rekomendasi
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--text)]">
                   {coachConflict.message}
@@ -438,13 +454,13 @@ export default function AICoachPage() {
               </p>
             ) : null}
 
-            {historyLoading ? <LoadingState label="Loading conversation…" /> : null}
+            {historyLoading ? <LoadingState label="Memuat percakapan…" /> : null}
 
             {!historyLoading && messages.length === 0 ? (
               <div className="mt-4">
                 <EmptyState
-                  title="Ask about your own data"
-                  body="STRIDE sends only the structured evidence needed for your question. AI never recalculates metrics and cannot change your plan."
+                  title="Tanyakan data Anda sendiri"
+                  body="STRIDE hanya mengirim data terstruktur yang diperlukan untuk pertanyaan Anda. AI tidak pernah menghitung ulang metrik dan tidak dapat mengubah rencana Anda."
                 />
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   {suggested.map((item) => (
@@ -474,9 +490,9 @@ export default function AICoachPage() {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={message.role === "assistant" ? "accent" : "neutral"}>
-                      {message.role === "assistant" ? "STRIDE AI" : "You"}
+                      {message.role === "assistant" ? "STRIDE AI" : "Anda"}
                     </Badge>
-                    {message.fallback ? <Badge tone="warning">deterministic</Badge> : null}
+                    {message.fallback ? <Badge tone="warning">deterministik</Badge> : null}
                     {message.model ? (
                       <span className="text-[0.65rem] text-[var(--muted)]">
                         {message.model}
@@ -489,7 +505,7 @@ export default function AICoachPage() {
                   {message.limitations.length ? (
                     <div className="mt-2 rounded-[0.75rem] border border-[var(--warning)]/30 px-2.5 py-2">
                       <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--warning)]">
-                        Limitations
+                        Keterbatasan
                       </p>
                       <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[var(--muted)]">
                         {message.limitations.map((limitation) => (
@@ -501,7 +517,7 @@ export default function AICoachPage() {
                   {message.evidence.length ? (
                     <details className="mt-2">
                       <summary className="cursor-pointer text-xs font-semibold text-[var(--accent)]">
-                        Evidence ({message.evidence.length})
+                        Data pendukung ({message.evidence.length})
                       </summary>
                       <ul className="mt-2 space-y-1">
                         {message.evidence.map((evidence) => (
@@ -524,7 +540,7 @@ export default function AICoachPage() {
                 <div className="flex items-center gap-2 rounded-[1rem] border border-[var(--border)] px-3 py-3">
                   <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--accent)]" />
                   <p className="text-xs text-[var(--muted)]">
-                    Reading STRIDE context and asking DeepSeek…
+                    Membaca konteks STRIDE dan bertanya kepada DeepSeek…
                   </p>
                 </div>
               ) : null}
@@ -534,19 +550,19 @@ export default function AICoachPage() {
               <input
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
-                placeholder="Tanya tentang pace, recovery, race readiness…"
+                placeholder="Tanya tentang pace, pemulihan, kesiapan lomba…"
                 maxLength={2000}
-                aria-label="Question"
+                aria-label="Pertanyaan"
                 className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--muted)]"
               />
               <Button type="submit" disabled={sending || !input.trim()}>
-                {sending ? "Thinking…" : "Ask"}
+                {sending ? "Berpikir…" : "Tanya"}
               </Button>
             </form>
             {context?.limitations.length ? (
               <details className="mt-3">
                 <summary className="cursor-pointer text-xs font-semibold text-[var(--warning)]">
-                  Context limitations
+                  Keterbatasan konteks
                 </summary>
                 <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[var(--muted)]">
                   {context.limitations.map((limitation) => (
@@ -559,21 +575,21 @@ export default function AICoachPage() {
 
           <Panel>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold">Adaptive plan proposals</h2>
-              <Badge tone="warning">needs approval</Badge>
+              <h2 className="text-lg font-bold">Usulan penyesuaian rencana</h2>
+              <Badge tone="warning">perlu persetujuan</Badge>
             </div>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              STRIDE checks recovery and load, proposes bounded changes, and never
-              changes your plan without approval.
+              STRIDE memeriksa pemulihan dan beban, mengusulkan perubahan terbatas, dan tidak pernah
+              mengubah rencana Anda tanpa persetujuan.
             </p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               <Select
                 value={goalId}
                 onChange={(event) => setGoalId(event.target.value)}
-                aria-label="Goal"
+                aria-label="Target"
               >
                 {goals.length === 0 ? (
-                  <option value="">No active goal with a race date</option>
+                  <option value="">Tidak ada target aktif dengan tanggal lomba</option>
                 ) : (
                   goals.map((goal) => (
                     <option key={goal._id} value={goal._id}>
@@ -586,7 +602,7 @@ export default function AICoachPage() {
                 onClick={() => void generateProposal()}
                 disabled={!goalId || proposalBusy}
               >
-                {proposalBusy ? "Checking…" : "Propose adjustment"}
+                {proposalBusy ? "Memeriksa…" : "Usulkan penyesuaian"}
               </Button>
             </div>
             {proposalNotice ? (
@@ -596,7 +612,7 @@ export default function AICoachPage() {
             ) : null}
             {proposals.length === 0 ? (
               <p className="mt-3 text-xs text-[var(--muted)]">
-                No proposals yet.
+                Belum ada usulan.
               </p>
             ) : (
               <ul className="mt-4 space-y-2">
@@ -616,9 +632,11 @@ export default function AICoachPage() {
                               : "warning"
                         }
                       >
-                        {proposal.status === "proposed"
-                          ? "pending_approval"
-                          : proposal.status}
+                        {uiLabel(
+                          proposal.status === "proposed"
+                            ? "pending_approval"
+                            : proposal.status
+                        )}
                       </Badge>
                       <span className="text-sm font-semibold">
                         {proposal.goalTitle}
@@ -639,7 +657,7 @@ export default function AICoachPage() {
                             className="flex flex-wrap justify-between gap-2 rounded-[0.6rem] border border-[var(--border)]/70 px-2 py-1"
                           >
                             <span>
-                              {change.date ?? "week"} · {change.field}
+                              {change.date ?? "minggu"} · {change.field}
                             </span>
                             <span className="metric-figure">
                               {change.from ?? "—"} → {change.to ?? "—"}
@@ -677,13 +695,13 @@ export default function AICoachPage() {
                         <Button
                           onClick={() => void decide(proposal, "approve")}
                         >
-                          Approve
+                          Setujui
                         </Button>
                         <Button
                           variant="ghost"
                           onClick={() => void decide(proposal, "reject")}
                         >
-                          Reject
+                          Tolak
                         </Button>
                       </div>
                     ) : null}

@@ -25,32 +25,34 @@ export function resolveHomeNextAction(input: NextActionInput): NextAction {
   if (!input.lastSuccessfulSyncAt) {
     return {
       href: "/settings",
-      label: "Sync Garmin",
-      detail: "Connect and sync so Home can show a real recommendation.",
+      label: "Sinkronkan Garmin",
+      detail:
+        "Hubungkan dan sinkronkan agar Beranda dapat menampilkan rekomendasi yang sesuai.",
     };
   }
 
   if (insufficient || blocked) {
     return {
       href: "/data-quality",
-      label: "Open Data Quality",
+      label: "Buka Kualitas Data",
       detail:
         input.dqNextAction?.trim() ||
-        "Fix blockers before treating today’s call as valid.",
+        "Atasi kendala sebelum menggunakan keputusan hari ini.",
     };
   }
 
   if (input.latestActivityId) {
     return {
       href: `/activities/${input.latestActivityId}`,
-      label: "Review latest run",
-      detail: input.latestActivityName?.trim() || "Open your most recent activity.",
+      label: "Tinjau lari terbaru",
+      detail:
+        input.latestActivityName?.trim() || "Buka aktivitas terbaru Anda.",
     };
   }
 
   return {
     href: "/performance",
-    label: "Open Performance",
-    detail: "See form, load, and zone detail when you are ready.",
+    label: "Buka Performa",
+    detail: "Lihat detail form, beban, dan zona saat Anda siap.",
   };
 }

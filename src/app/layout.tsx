@@ -11,9 +11,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "STRIDE — Personal Fitness Intelligence",
+  title: "STRIDE — Inteligensi Kebugaran Personal",
   description:
-    "Your personal fitness companion. Running, recovery, coach guidance, and goals from your Garmin data.",
+    "Pendamping kebugaran personal. Lari, pemulihan, panduan coach, dan target dari data Garmin Anda.",
   applicationName: "STRIDE",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
@@ -51,7 +51,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="id" suppressHydrationWarning>
       <body className={`${jakarta.variable} antialiased`} suppressHydrationWarning>
         {children}
         <RegisterServiceWorker />

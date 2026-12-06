@@ -19,7 +19,7 @@ describe("actionForReadiness", () => {
         status: "stale",
         missingMetrics: [],
       })
-    ).toMatch(/sync/i);
+    ).toMatch(/sinkron/i);
   });
 
   it("points missing samples at enrich/FIT parse", () => {

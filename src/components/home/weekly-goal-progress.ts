@@ -24,7 +24,8 @@ export type WeeklyGoalView = {
   periodLabel: string;
 };
 
-export const WEEKLY_GOAL_PERIOD_LABEL = "Last 7 days · same window as Performance";
+export const WEEKLY_GOAL_PERIOD_LABEL =
+  "7 hari terakhir · rentang yang sama dengan Performa";
 
 export function resolveWeeklyGoalProgress(
   input: WeeklyGoalInput
